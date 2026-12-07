@@ -1,0 +1,98 @@
+{
+  "info": {
+    "name": "LotusShop-AccessControl",
+    "description": "Bộ kiểm thử tự động kiểm soát phân quyền và chống IDOR cho dự án Lotus Store (Nhóm 09 - SQA/QC)",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://localhost:8080"
+    },
+    {
+      "key": "orderIdOfB",
+      "value": ""
+    },
+    {
+      "key": "phoneOfB",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "1. Setup - Lấy ID đơn ORD-1003 của Customer B",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "const orders = pm.response.json();",
+              "const target = orders.find(o => o.orderCode === \"ORD-1003\");",
+              "pm.test(\"Setup: tìm thấy đơn ORD-1003\", () => pm.expect(target, \"ORD-1003\").to.exist);",
+              "if (target) {",
+              "    pm.collectionVariables.set(\"orderIdOfB\", target.id);",
+              "    pm.collectionVariables.set(\"phoneOfB\", target.customerPhone);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/orders"
+      }
+    },
+    {
+      "name": "2. TC-AC-07 - Customer A hủy đơn của Customer B (IDOR)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-AC-07: Customer A không được hủy đơn của Customer B (403/404)\", function () {",
+              "    pm.expect(pm.response.code, \"HTTP status thực tế\").to.be.oneOf([403, 404]);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    const body = pm.response.json();",
+              "    console.warn(\"[DEF-AC-002] Đơn \" + body.orderCode + \" của khách khác đã bị hủy, trạng thái = \" + body.status);",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [],
+        "url": "{{baseUrl}}/api/orders/{{orderIdOfB}}/customer-cancel"
+      }
+    },
+    {
+      "name": "3. TC-AC-08 - Tra cứu SĐT ký tự đặc biệt (SQA-BUG-04 / REQ-13)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-AC-08: SĐT chứa ký tự đặc biệt bị từ chối hoặc trả rỗng\", function () {",
+              "    if (pm.response.code === 200) {",
+              "        pm.expect(pm.response.json(), \"Danh sách đơn trả về\").to.have.lengthOf(0);",
+              "    } else {",
+              "        pm.expect(pm.response.code).to.be.oneOf([400, 401, 403]);",
+              "    }",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/orders/lookup?phone=@@@"
+      }
+    }
+  ]
+}
