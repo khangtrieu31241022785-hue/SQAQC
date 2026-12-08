@@ -11,11 +11,11 @@
         <relativePath/>
     </parent>
 
-    <groupId>com.aurastore</groupId>
+    <groupId>com.lotusshop</groupId>
     <artifactId>lotus-shop-backend</artifactId>
     <version>1.0.0-beta</version>
-    <name>aura-store-backend</name>
-    <description>AURA STORE - Sales Management &amp; E-Commerce System (Release v1.0 Beta)</description>
+    <name>lotus-shop-backend</name>
+    <description>LOTUS SHOP - B2A2C Natural &amp; Lotus Lifestyle Commerce Platform (Release v1.0 Beta - SQA/QC)</description>
 
     <properties>
         <java.version>21</java.version>

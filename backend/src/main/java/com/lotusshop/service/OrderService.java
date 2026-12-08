@@ -6,35 +6,44 @@ import com.lotusshop.dto.OrderResponse;
 import com.lotusshop.dto.VoucherValidateResponse;
 import com.lotusshop.exception.BusinessException;
 import com.lotusshop.exception.ResourceNotFoundException;
+import com.lotusshop.model.Ambassador;
 import com.lotusshop.model.Order;
 import com.lotusshop.model.OrderItem;
 import com.lotusshop.model.OrderStatus;
 import com.lotusshop.model.Product;
+import com.lotusshop.repository.AmbassadorRepository;
 import com.lotusshop.repository.OrderRepository;
 import com.lotusshop.repository.ProductRepository;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.math.BigDecimal;
+import java.math.RoundingMode;
 import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Locale;
 import java.util.Map;
 
 @Service
 public class OrderService {
 
+    private static final BigDecimal AMBASSADOR_PARTNER_DISCOUNT_CAP = new BigDecimal("50000");
+
     private final OrderRepository orderRepository;
     private final ProductRepository productRepository;
     private final VoucherService voucherService;
+    private final AmbassadorRepository ambassadorRepository;
 
     public OrderService(
             OrderRepository orderRepository,
             ProductRepository productRepository,
-            VoucherService voucherService
+            VoucherService voucherService,
+            AmbassadorRepository ambassadorRepository
     ) {
         this.orderRepository = orderRepository;
         this.productRepository = productRepository;
         this.voucherService = voucherService;
+        this.ambassadorRepository = ambassadorRepository;
     }
 
     public List<OrderResponse> getAllOrders(OrderStatus status) {
@@ -108,15 +117,42 @@ public class OrderService {
             order.addItem(item);
         }
 
+        Ambassador resolvedAmbassador = null;
+        if (request.ambassadorCode() != null && !request.ambassadorCode().isBlank()) {
+            String ambCode = request.ambassadorCode().trim().toUpperCase(Locale.ROOT);
+            resolvedAmbassador = ambassadorRepository.findByCodeIgnoreCase(ambCode)
+                    .filter(Ambassador::isActive)
+                    .orElseThrow(() -> new BusinessException("Mã Đại sứ \"" + ambCode + "\" không hợp lệ hoặc đã ngừng hoạt động"));
+            // [SQA-BUG-06A] Self-Referral Abuse: Intentionally omit checking normalizedPhone.equals(resolvedAmbassador.getPhone())
+            // Allows an Ambassador to place orders using their own phone + own referral code to double-dip discount & commission!
+        }
+
         BigDecimal discountAmount = BigDecimal.ZERO;
         String appliedVoucherCode = null;
         if (request.voucherCode() != null && !request.voucherCode().isBlank()) {
             VoucherValidateResponse voucherResult = voucherService.validateVoucher(request.voucherCode(), subtotal);
             appliedVoucherCode = voucherResult.code();
             discountAmount = voucherResult.discountAmount();
+        } else if (resolvedAmbassador != null && resolvedAmbassador.getPartnerDiscountRate().compareTo(BigDecimal.ZERO) > 0) {
+            // B2A2C Ambassador Partner Perks: 5% instant partner discount (up to 50,000 VND) when shopping via an Ambassador without another voucher
+            BigDecimal partnerDiscount = subtotal
+                    .multiply(resolvedAmbassador.getPartnerDiscountRate())
+                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                    .min(AMBASSADOR_PARTNER_DISCOUNT_CAP);
+            discountAmount = partnerDiscount.min(subtotal);
         }
 
         BigDecimal finalTotal = subtotal.subtract(discountAmount).max(BigDecimal.ZERO);
+
+        if (resolvedAmbassador != null) {
+            order.setAmbassadorCode(resolvedAmbassador.getCode());
+            order.setAmbassadorName(resolvedAmbassador.getName());
+            // [SQA-BUG-05] Store commission based on gross subtotal instead of finalTotal
+            BigDecimal commission = subtotal
+                    .multiply(resolvedAmbassador.getCommissionRate())
+                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+            order.setCommissionAmount(commission);
+        }
 
         order.setSubtotal(subtotal);
         order.setVoucherCode(appliedVoucherCode);
@@ -138,6 +174,7 @@ public class OrderService {
 
         order.setStatus(OrderStatus.CANCELLED);
         // [SQA-BUG-03] Intentionally forget to restore product stock when customer cancels order
+        // [SQA-BUG-05] Also fails to zero out order.commissionAmount when cancelled
 
         Order saved = orderRepository.save(order);
         return OrderResponse.from(saved);

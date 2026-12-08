@@ -14,5 +14,7 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findByStatusOrderByCreatedAtDesc(OrderStatus status);
 
+    List<Order> findByAmbassadorCodeIgnoreCaseOrderByCreatedAtDesc(String ambassadorCode);
+
     boolean existsByOrderCode(String orderCode);
 }

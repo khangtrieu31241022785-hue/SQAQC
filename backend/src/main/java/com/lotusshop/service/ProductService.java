@@ -17,7 +17,7 @@ import java.util.Locale;
 public class ProductService {
 
     private static final String DEFAULT_IMAGE_URL =
-            "https://images.unsplash.com/photo-1523381210434-271e8be1f52b?auto=format&fit=crop&w=800&q=80";
+            "https://images.unsplash.com/photo-1474557157379-8aa74a6ef541?auto=format&fit=crop&w=800&q=80";
 
     private final ProductRepository productRepository;
 

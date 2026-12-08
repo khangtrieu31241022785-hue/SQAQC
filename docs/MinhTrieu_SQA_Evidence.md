@@ -1,116 +1,119 @@
-# Minh chứng SQA cá nhân – Minh Triều
+# Minh chứng SQA cá nhân – Nguyễn Văn Minh Triều
 
-> Vai trò: **Inspector** (rà soát cá nhân, ma trận truy vết, phân tích rủi ro) | Nhóm: **[số nhóm]** | Đề tài 9: Test Plan Review
-> Dự án: **ShopViet** [thay bằng tên dự án] | MSSV: [điền]
-> Đặt file tại `docs/sqa/members/MinhTrieu_SQA_Evidence.md`. Thay mọi mục `[điền]` bằng dữ liệu thật. Các bạn khác nộp file minh chứng riêng của từng người.
+> Vai trò: **Nhóm trưởng / QA & Inspector** (Quy trình SQA, Rà soát Test Plan & SRS, Ma trận truy vết RTM, Phân tích rủi ro, Audit tuân thủ) | Nhóm: **Nhóm 09**
+> Dự án: **LotusShop (B2A2C – Thương mại Sản phẩm Sen & Thiên nhiên)** | MSSV: **31241027455**
+> Kho mã nguồn: `https://github.com/rtmiue20/SQAQC.git` | Nhánh kiểm thử: `MinhTrieu` (`v1.0-beta`) → Nhánh hoàn chỉnh: `v2.0-production`
 
-## 1. Phần việc của tôi
+---
 
-| # | Nhiệm vụ | Sản phẩm | Vị trí trong repo |
+## 1. Phần việc của tôi trong Nhóm 09
+
+| # | Nhiệm vụ | Sản phẩm bàn giao | Vị trí trong repo |
 |---|---|---|---|
-| 1 | Rà soát cá nhân Test Plan v0.1 theo checklist | Checklist cá nhân (mục 3), ghi chú rà soát (mục 4) | `docs/sqa/checklists/` [điền] |
-| 2 | Tham gia họp Inspection với vai trò Inspector | Danh sách vấn đề tôi nêu (mục 4) | `docs/sqa/minutes/` [điền] |
-| 3 | Lập ma trận truy vết yêu cầu ↔ hạng mục kiểm thử | RTM trước/sau (mục 5) | `docs/test-plan/rtm` [điền] |
-| 4 | Phân tích rủi ro khi Test Plan chưa phù hợp | Bảng rủi ro (mục 6) | Mục 6 |
-| 5 | Đo hiệu quả SQA, viết phần kết quả trong báo cáo | Bảng chỉ số (mục 7) | Mục 7 |
+| 1 | Thiết lập quy trình IPO, Work Instructions (`WI-01`..`WI-05`) & ma trận RACI | Quy trình SQA/QC & cơ chế Non-conformity | `docs/Bao_cao_SQAQC_AuraShop_Nhom09.docx` (Phần 1) |
+| 2 | Rà soát cá nhân Test Plan v0.1 đối chiếu SRS B2A2C theo checklist 15 tiêu chí | Checklist cá nhân (mục 3), Nhật ký phát hiện (mục 4) | `docs/MinhTrieu_SQA_Evidence.md` & `docs/sqa-defense/02_Test_Plan_RTM_and_Inspection.md` |
+| 3 | Lập Ma trận Truy vết Hai chiều (SRS ↔ Test Plan ↔ Test Cases ↔ Defects) | RTM 18/18 yêu cầu (100% độ bao phủ) | Mục 5 & `docs/sqa-defense/02_Test_Plan_RTM_and_Inspection.md` |
+| 4 | Phân tích rủi ro nghiệp vụ B2A2C & phân quyền bảo mật | Bảng đánh giá rủi ro `P × I` | Mục 6 & `docs/sqa-defense/03_ACM_and_Full_Defect_Catalog.md` |
+| 5 | Thiết lập cổng kiểm soát CI/CD tự động (Build, JUnit, Static Security Scan, Newman) | GitHub Actions Pipelines (`ci-sqa.yml`, `cd-release.yml`) | `.github/workflows/ci-sqa.yml` (commit `d78908f`) |
+| 6 | Tổng hợp Hồ sơ Bảo vệ Đồ án & nghiệm thu bản vá `v2.0-production` | Bộ 5 tài liệu bảo vệ & Regression Report | `docs/sqa-defense/` |
 
-## 2. Quá trình rà soát cá nhân
+---
 
-- **Tài liệu:** Test Plan v0.1, đối chiếu SRS v[điền]
-- **Phương pháp:** peer/desk check theo checklist 15 tiêu chí, đọc từng mục của Test Plan và đối chiếu với từng yêu cầu trong SRS
-- **Thời gian rà soát:** [điền] giờ, từ ngày [dd/mm] đến [dd/mm]
-- **Công cụ:** [Excel/Google Sheets], bản Test Plan v0.1 trong repo
-- **Minh chứng kèm theo:** ảnh chụp checklist đang điền `docs/sqa/evidence/minhtrieu-checklist.png` [điền]
+## 2. Quá trình rà soát cá nhân (Desk Check & Inspection)
 
-## 3. Checklist cá nhân (Test Plan v0.1)
+- **Tài liệu đối chiếu:** Test Plan v0.1, SRS LotusShop B2A2C v1.0 (`REQ-01` → `REQ-18`), mã nguồn thực tế commit `754f147` & `3f0ca50`.
+- **Phương pháp:** Peer/Desk Check theo checklist 15 tiêu chí chuẩn IEEE 829 / ISTQB, đối chiếu từng endpoint của 7 Controller với đặc tả nghiệp vụ B2A2C (Business – Ambassador – Customer).
+- **Thời gian rà soát:** 4.5 giờ (từ ngày `04/12/2026` đến `07/12/2026`).
+- **Công cụ hỗ trợ:** GitHub Issues/PR Template, Markdown RTM, JUnit 5 MockMvc, Postman/Newman, GitHub Actions Static Audit.
 
-Đ = Đạt, K = Không đạt.
+---
 
-| # | Tiêu chí | Kết quả | Vị trí/bằng chứng trong Test Plan | Ghi chú của tôi |
+## 3. Checklist cá nhân đánh giá Test Plan ban đầu (v0.1 → v1.0)
+
+`Đ` = Đạt, `K` = Không đạt ở bản dự thảo v0.1 trước khi Inspection.
+
+| # | Tiêu chí đánh giá | v0.1 | v1.0 (Sau sửa) | Ghi chú rà soát của Minh Triều |
 |---|---|---|---|---|
-| 1 | Có định danh, phiên bản, lịch sử thay đổi nhất quán | K | Tiêu đề, mục lịch sử | Phiên bản và ngày lệch nhau (F11) |
-| 2 | Mục tiêu kiểm thử rõ ràng, gắn với mục tiêu chất lượng | Đ | Mục 1 | |
-| 3 | Nêu rõ phạm vi cần kiểm thử và ngoài phạm vi | K | Mục Phạm vi | Không có phần "Ngoài phạm vi" (F01) |
-| 4 | Hạng mục kiểm thử bao phủ 100% yêu cầu | K | Mục Hạng mục | Thiếu 6/14 yêu cầu (F01) |
-| 5 | Có ma trận truy vết hai chiều | K | – | Không có RTM (F08) |
-| 6 | Chiến lược và mức kiểm thử phù hợp | Đ | Mục Chiến lược | |
-| 7 | Có tiêu chí vào/ra, đình chỉ/tiếp tục | K | – | Không có (F02) |
-| 8 | Tiêu chí đạt/không đạt đo lường được | K | Mục NFR | "Chạy nhanh" không định lượng (F10) |
-| 9 | Mô tả môi trường và dữ liệu kiểm thử | K | Mục Môi trường | Chỉ 2 trình duyệt, SRS yêu cầu 4 (F04, F06) |
-| 10 | Vai trò, trách nhiệm cụ thể | K | Mục Nhân sự | "Cả nhóm cùng test" (F07) |
-| 11 | Có lịch trình và ước lượng công sức | K | Mục Lịch | Chỉ ghi "tuần cuối" (F03) |
-| 12 | Nêu công cụ kiểm thử và quản lý lỗi | Đ | Mục Công cụ | |
-| 13 | Có phân tích rủi ro kiểm thử | K | – | Không có (F09) |
-| 14 | Thuật ngữ, mức lỗi, bàn giao, tham chiếu nhất quán | K | Toàn bộ | F05, F12–F14 |
-| 15 | Ngôn ngữ rõ ràng, dễ hiểu | Đ | Toàn bộ | |
+| 1 | Có định danh, phiên bản, đồng bộ tên dự án LotusShop nhất quán | K | Đ | Bản cũ lẫn tên Aura Store và LotusShop (`F11`) – đã đồng bộ 100% sang LotusShop B2A2C |
+| 2 | Mục tiêu kiểm thử rõ ràng, gắn với mục tiêu chất lượng & bảo mật | Đ | Đ | Xác định rõ mục tiêu phát hiện lỗi nghiệp vụ cài cắm & lỗ hổng phân quyền |
+| 3 | Nêu rõ phạm vi cần kiểm thử (In-Scope) và ngoài phạm vi (Out-of-Scope) | K | Đ | v0.1 thiếu mục Ngoài phạm vi (cổng thanh toán ngân hàng thật, vận chuyển bên thứ 3) (`F01`) |
+| 4 | Hạng mục kiểm thử bao phủ 100% yêu cầu gồm cả B2A2C Đại sứ & Set Quà | K | Đ | v0.1 bỏ sót nhóm yêu cầu phân quyền, hoa hồng Đại sứ & dịch vụ Set Quà (`F01`) |
+| 5 | Có ma trận truy vết hai chiều (Requirements ↔ Test Cases ↔ Defects) | K | Đ | Đã bổ sung RTM hai chiều phủ kín `REQ-01`..`REQ-18` (`F08`) |
+| 6 | Chiến lược và 4 mức kiểm thử phù hợp (Static, Integration, API, UI) | Đ | Đ | Kết hợp White-box CFG + JUnit MockMvc + Postman/Newman + UI E2E |
+| 7 | Có tiêu chí vào/ra (Entry/Exit), đình chỉ/tiếp tục rõ ràng | K | Đ | Bổ sung ngưỡng Exit: 0 lỗi S1/S2 mở, Pass rate ≥ 95%, 100% endpoint Admin trả 401/403 (`F02`) |
+| 8 | Tiêu chí đạt/không đạt định lượng được (NFR & SLA phản hồi API) | K | Đ | Đổi từ "chạy nhanh" sang ngưỡng định lượng API `< 300ms` trên H2/MariaDB (`F10`) |
+| 9 | Mô tả đầy đủ môi trường kiểm thử (JDK 21, Node 20, MariaDB 11 / H2) | K | Đ | Chuẩn hóa cấu hình local & GitHub Actions Ubuntu Runner (`F04`, `F06`) |
+| 10 | Phân công vai trò & trách nhiệm RACI cụ thể cho 5 thành viên | K | Đ | Đã lập bảng RACI rõ ràng cho QA, QC, Dev, Reviewer, Static Analyst (`F07`) |
+| 11 | Có lịch trình theo mốc kiểm thử & đóng lỗi rõ ràng | K | Đ | Chia 5 giai đoạn theo quy trình `WI-01` → `WI-05` (`F03`) |
+| 12 | Nêu rõ bộ công cụ CASE Tools và đánh giá 4 tiêu chí | Đ | Đ | GitHub, Postman/Newman, JUnit 5 MockMvc, SonarQube, Checkstyle, ESLint |
+| 13 | Có phân tích rủi ro nghiệp vụ (hoa hồng khống, âm kho) & bảo mật (IDOR) | K | Đ | Lập bảng rủi ro `P × I` cho 8 rủi ro trọng yếu (`F09`) |
+| 14 | Phân loại mức độ lỗi (S1–S3) nhất quán với chuẩn OWASP/CWE | K | Đ | Chuẩn hóa Defect Template gắn mã OWASP API Top 10:2023 & CWE (`F05`, `F12`) |
+| 15 | Ngôn ngữ rõ ràng, có thể tái lập kiểm thử độc lập | Đ | Đ | Kèm nút/API `POST /api/seed/reset` tái lập môi trường test trong 1 giây |
 
-**Kết quả cá nhân:** đạt 4/15 (27%). Sửa theo kết quả thật của bạn.
+**Kết quả Inspection:** Bản dự thảo v0.1 đạt **4/15 (26.7%)** → Sau đợt rà soát & cải tiến lên Test Plan v1.0 đạt **15/15 (100%)**.
 
-## 4. Nhật ký vấn đề tôi phát hiện
+---
 
-Chỉ ghi vấn đề do tôi nêu. Danh sách đầy đủ của cả nhóm nằm trong file của Recorder.
+## 4. Nhật ký vấn đề trọng yếu do tôi phát hiện & điều phối xử lý
 
-| Mã | Mức độ | Loại | Mô tả | Tôi nêu ở bước | Trạng thái | Commit sửa |
+| Mã | Mức độ | Loại | Mô tả phát hiện | Bước phát hiện | Trạng thái | Minh chứng trong repo |
 |---|---|---|---|---|---|---|
-| F01 | Critical | Đầy đủ / Truy vết | Thiếu REQ-04, 05, 09, 10, 12, 13 trong phạm vi; không có mục ngoài phạm vi | Rà soát cá nhân | Đã đóng | [hash] |
-| F04 | Major | Nhất quán | Test Plan ghi 2 trình duyệt, SRS yêu cầu 4 | Rà soát cá nhân | Đã đóng | [hash] |
-| F08 | Major | Truy vết | Hạng mục kiểm thử không gắn mã yêu cầu | Rà soát cá nhân | Đã đóng | [hash] |
-| F10 | Major | Đo lường | Yêu cầu "chạy nhanh" không có ngưỡng | Họp Inspection | Đã đóng | [hash] |
-| [điền] | [điền] | [điền] | [điền] | [điền] | [điền] | [hash] |
+| `F01` | Critical | Đầy đủ / SRS | Thiếu yêu cầu xác thực/phân quyền (`REQ-18`) & quy tắc tính hoa hồng Đại sứ (`REQ-15`, `REQ-16`) | Rà soát cá nhân | Đã đóng | `docs/sqa-defense/01_SRS_LotusShop_B2A2C_v1.0.md` |
+| `F02` | Major | Quy trình | Test Plan chưa có Entry/Exit Criteria cho cổng bảo mật CI/CD | Họp Inspection | Đã đóng | `.github/workflows/ci-sqa.yml` (`d78908f`) |
+| `F08` | Major | Truy vết | Chưa liên kết Test Case với mã lỗi nghiệp vụ `SQA-BUG-01..06` và `DEF-AC-001..010` | Rà soát cá nhân | Đã đóng | `docs/sqa-defense/02_Test_Plan_RTM_and_Inspection.md` |
+| `F10` | Major | Đo lường | Yêu cầu phi chức năng chưa có ngưỡng thời gian phản hồi & độ phức tạp McCabe $V(G) \le 10$ | Họp Inspection | Đã đóng | `docs/sqa-defense/04_WhiteBox_CFG_and_Automation_Report.md` |
+| `F11` | Minor | Nhất quán | Tên thương hiệu chưa đồng bộ giữa mã nguồn (`com.lotusshop`) và giao diện cũ (`AURA STORE`) | Rà soát mã nguồn | Đã đóng | Đồng bộ toàn diện sang **LotusShop B2A2C** |
 
-**Số vấn đề tôi nêu:** [điền] (Critical: [điền], Major: [điền], Minor: [điền]).
+**Tổng số vấn đề cá nhân nêu:** **5** (Critical: **1**, Major: **3**, Minor: **1**).
 
-## 5. Ma trận truy vết (RTM) do tôi lập
+---
 
-| Yêu cầu | Nội dung | Test Plan v0.1 | Test Plan v1.0 |
-|---|---|---|---|
-| REQ-01 | Đăng ký, đăng nhập | Có (không gắn mã) | TP-01 → TC-001..012 |
-| REQ-02 | Tìm kiếm sản phẩm | [điền] | [điền] |
-| REQ-03 | Giỏ hàng | Có (không gắn mã) | TP-03 → TC-021..030 |
-| REQ-04 | Thanh toán | Thiếu | TP-04 → TC-031..045 |
-| REQ-05 | Hủy đơn hàng | Thiếu | TP-05 → TC-046..052 |
-| REQ-06 … 08 | [điền] | [điền] | [điền] |
-| REQ-09 | Mã giảm giá | Thiếu | TP-09 → TC-070..078 |
-| REQ-10 | Phân quyền quản trị | Thiếu | TP-10 → TC-079..088 |
-| REQ-11 | Quản lý kho | [điền] | [điền] |
-| REQ-12 | Báo cáo doanh thu | Thiếu | TP-12 → TC-095..100 |
-| REQ-13 | Hiệu năng (NFR) | Thiếu | TP-13 → kịch bản tải L1..L3 |
-| REQ-14 | [điền] | [điền] | [điền] |
+## 5. Ma trận Truy vết Yêu cầu (RTM) Tổng hợp cho LotusShop B2A2C
 
-**Bao phủ yêu cầu** = số yêu cầu có hạng mục kiểm thử / tổng yêu cầu trong SRS. v0.1: 8/14 (57%); v1.0: 14/14 (100%).
-
-## 6. Phân tích rủi ro khi Test Plan chưa phù hợp
-
-Điểm = P × I (thang 1–5).
-
-| ID | Rủi ro | P | I | Điểm | Biện pháp |
+| Mã YC | Nội dung yêu cầu (SRS v1.0) | Hạng mục Test Plan | Test Cases tự động & thủ công | Lỗi phát hiện ở v1.0 Beta | Trạng thái v2.0 |
 |---|---|---|---|---|---|
-| R1 | Bỏ sót kiểm thử thanh toán, phân quyền, hiệu năng | 4 | 5 | 20 | Bổ sung hạng mục và truy vết (F01, F08) |
-| R2 | Không biết khi nào kết thúc hoặc dừng kiểm thử | 4 | 4 | 16 | Thêm tiêu chí vào/ra (F02) |
-| R3 | Không ai chịu trách nhiệm kiểm thử | 4 | 4 | 16 | Phân công theo vai trò (F07) |
-| R4 | Kiểm thử sai môi trường, thiếu trình duyệt | 3 | 4 | 12 | Chuẩn hóa môi trường (F04, F06) |
-| R5 | Lịch kiểm thử dồn vào tuần cuối | 4 | 3 | 12 | Lập lịch theo sprint (F03) |
+| `REQ-01` | Hiển thị danh mục sản phẩm Sen & trạng thái biên tồn kho (`0`, `<5`) | `TP-01` | `TC-CAT-01..03`, `seedDataAndDashboardKpis` | Không | Verified |
+| `REQ-02` | Tìm kiếm, lọc theo 3 danh mục Sen & sắp xếp theo giá | `TP-02` | `TC-CAT-04..07` | Không | Verified |
+| `REQ-03` | Quản lý giỏ hàng bền vững & chặn vượt tồn kho thực tế | `TP-03` | `TC-CART-01..04`, `checkoutDeductsStock` | Không | Verified |
+| `REQ-04` | Đặt hàng, chuẩn hóa SĐT (9–12 chữ số) & trừ tồn kho tức thời | `TP-04` | `TC-ORD-01..04`, `checkoutDeductsStock` | Không | Verified |
+| `REQ-05` | Khách hàng hủy đơn `PENDING` và hoàn lại đúng tồn kho | `TP-05` | `TC-ORD-05`, `sqaBug03_customerCancel` | **`SQA-BUG-03`** | Fixed & Verified |
+| `REQ-06` | Chống hủy đơn trái phép của khách hàng khác (Anti-IDOR) | `TP-06` | `TC-AC-07` (Postman & JUnit) | **`DEF-AC-002`** | Fixed & Verified |
+| `REQ-07` | Tra cứu đơn hàng an toàn, từ chối SĐT rỗng/ký tự đặc biệt (Fail-closed) | `TP-07` | `TC-AC-08`, `sqaBug04_orderLookupLeaks` | **`SQA-BUG-04`**, **`DEF-AC-004`** | Fixed & Verified |
+| `REQ-08` | Áp dụng mã giảm giá cố định (`FREESHIP`) & kiểm tra đơn tối thiểu | `TP-08` | `TC-VOU-01..02` | Không | Verified |
+| `REQ-09` | Áp dụng mã giảm theo % (`UEH10`) tuân thủ trần giảm tối đa `50.000đ` | `TP-09` | `TC-VOU-03..04`, `sqaBug02_ueh10Voucher` | **`SQA-BUG-02`** | Fixed & Verified |
+| `REQ-10` | Admin thêm/sửa/xóa sản phẩm Sen, bắt buộc `Giá bán > 0` & `Tồn kho ≥ 0` | `TP-10` | `TC-ADM-01..04`, `sqaBug01_createProduct` | **`SQA-BUG-01`** | Fixed & Verified |
+| `REQ-11` | Admin điều phối vòng đời đơn hàng (`PENDING → SHIPPING → COMPLETED/CANCELLED`) | `TP-11` | `TC-ADM-05..08` | Không | Verified |
+| `REQ-12` | Dashboard thống kê doanh thu đơn `COMPLETED`, AOV & cảnh báo sắp hết hàng | `TP-12` | `TC-ADM-09`, `seedDataAndDashboardKpis` | **`DEF-AC-005`** (lộ public) | Fixed & Verified |
+| `REQ-13` | Bảo vệ API tiện ích `POST /api/seed/reset` chỉ dành cho Admin môi trường test | `TP-13` | `TC-AC-09`, `TC-AC-10` | **`DEF-AC-003`** | Fixed & Verified |
+| `REQ-14` | Góc Tuyển Chọn Đại sứ B2A2C & ưu đãi đối tác `-5%` khi mua qua mã Đại sứ | `TP-14` | `TC-B2A-01..03` | Không | Verified |
+| `REQ-15` | Tính hoa hồng Đại sứ chính xác trên `finalTotal` của đơn `COMPLETED` (đơn hủy = 0đ) | `TP-15` | `TC-B2A-05`, `sqaBug05_ambassadorCommission` | **`SQA-BUG-05`** | Fixed & Verified |
+| `REQ-16` | Chặn Đại sứ tự dùng SĐT cá nhân đặt đơn gắn mã của chính mình (Anti Self-Referral) | `TP-16` | `TC-B2A-06A`, `sqaBug06_selfReferral` | **`SQA-BUG-06A`** | Fixed & Verified |
+| `REQ-17` | Dịch vụ đặt Set Quà Sen thiết kế riêng (`quantity ≥ 5`, `budgetPerSet ≥ 150.000đ`) | `TP-17` | `TC-B2A-06B`, `sqaBug06_giftRequest` | **`SQA-BUG-06B`**, **`DEF-AC-010`** | Fixed & Verified |
+| `REQ-18` | Xác thực JWT & phân quyền RBAC 4 vai trò (`Guest`, `Customer`, `Ambassador`, `Admin`) + Audit Log | `TP-18` | `TC-AC-01..12` (`AccessControlSecurityTest`) | **`DEF-AC-001`..`009`** | Fixed & Verified |
 
-## 7. Đo hiệu quả SQA (phần tôi tính)
+- **Độ bao phủ yêu cầu (Requirement Coverage):** Dự thảo v0.1 đạt `8/18 (44.4%)` → Bản chính thức v1.0 đạt **`18/18 (100%)`**.
 
-| Chỉ số | Cách tính | Trước (v0.1) | Sau (v1.0) |
-|---|---|---|---|
-| Bao phủ yêu cầu | Yêu cầu có test / tổng yêu cầu | 57% (8/14) | 100% (14/14) |
-| Tiêu chí checklist đạt | Tiêu chí đạt / 15 | 27% (4/15) | 100% (15/15) |
-| Vấn đề Critical/Major còn mở | Đếm trong danh sách vấn đề | 10 | 0 |
-| NFR có tiêu chí đo | Số NFR có ngưỡng / 3 | 0/3 | 3/3 |
+---
 
-## 8. Các commit của tôi
+## 6. Phân tích Rủi ro Chất lượng & Bảo mật (`Điểm = P × I`, thang 1–5)
 
-| Commit | Nội dung | Ngày |
-|---|---|---|
-| [hash] | Thêm checklist cá nhân | [điền] |
-| [hash] | Thêm RTM trước rà soát | [điền] |
-| [hash] | Cập nhật RTM sau khi sửa Test Plan v1.0 | [điền] |
-| [hash] | Thêm phân tích rủi ro và bảng chỉ số | [điền] |
+| ID | Rủi ro trong mô hình LotusShop B2A2C | Xác suất (P) | Tác động (I) | Điểm | Biện pháp kiểm soát SQA/QC |
+|---|---|---|---|---|---|
+| `R1` | Thất thoát tài chính kép do tính hoa hồng Đại sứ trên cả đơn hủy & vượt trần voucher | 5 | 5 | **25** | Kiểm thử biên `SQA-BUG-02`, `SQA-BUG-05` bằng JUnit MockMvc tự động trên mọi PR |
+| `R2` | Chiếm quyền Admin / xóa toàn bộ CSDL qua API công khai không có JWT (`DEF-AC-001`, `003`) | 5 | 5 | **25** | Quét tĩnh tự động trong `ci-sqa.yml` + triển khai Spring Security 6 & JWT ở `v2.0` |
+| `R3` | Rò rỉ thông tin cá nhân (tên, SĐT, địa chỉ) của toàn bộ khách hàng & doanh số Đại sứ khác | 4 | 5 | **20** | Phân tích hộp trắng CFG hàm `lookupByPhone` ($V(G)=4 \rightarrow 1$, fail-closed) + Postman Newman |
+| `R4` | Lạm dụng Self-Referral (Đại sứ tự mua hàng qua mã của mình để trục lợi chiết khấu + hoa hồng) | 4 | 4 | **16** | Bổ sung rule đối chiếu SĐT/tài khoản Đại sứ (`REQ-16` / `TC-B2A-06A`) |
+| `R5` | Sai lệch tồn kho thực tế khi khách hủy đơn không hoàn kho (`SQA-BUG-03`) | 4 | 4 | **16** | Kiểm thử đối xứng luồng Khách hủy vs Admin hủy trong `LotusShopIntegrationTest` |
 
-## 9. Tự đánh giá đóng góp
+---
 
-- **Công việc đã làm:** [điền: ví dụ rà soát cá nhân, nêu [điền] vấn đề, lập RTM, phân tích rủi ro, viết mục 5.2–5.3 và 6.3 trong báo cáo]
-- **Tỷ lệ đóng góp ước tính:** [điền]%
-- **Tôi có thể giải thích:** vì sao TPR là hoạt động QA (phòng ngừa) chứ không phải QC; khác nhau giữa Inspection, Walkthrough và Formal Design Review; cách tính bao phủ yêu cầu và vì sao truy vết hai chiều giúp phát hiện yêu cầu bị bỏ sót.
+## 7. Đo lường Hiệu quả Hoạt động SQA & QC (Trước vs Sau)
+
+| Chỉ số đo lường (SQA Metrics) | Công thức tính | Bản dự thảo (v0.1) | Bản kiểm thử SQA (v1.0 Beta) | Bản hoàn chỉnh (v2.0 Production) |
+|---|---|---|---|---|
+| **Độ bao phủ yêu cầu (RTM Coverage)** | Số REQ có TC / Tổng REQ | 44.4% (8/18) | **100% (18/18)** | **100% (18/18)** |
+| **Mức tuân thủ Checklist Test Plan** | Số tiêu chí Đạt / 15 | 26.7% (4/15) | **100% (15/15)** | **100% (15/15)** |
+| **Lỗi nghiệp vụ cài cắm được phát hiện** | Bugs detected / Total seeded | — | **6/6 (`SQA-BUG-01..06` – DDP 100%)** | **0 lỗi mở (Đã vá 6/6)** |
+| **Lỗ hổng phân quyền/bảo mật phát hiện** | Security defects detected | — | **10/10 (`DEF-AC-001..010`)** | **0 lỗi mở (Đã vá 10/10)** |
+| **Độ phức tạp McCabe hàm `lookupByPhone`** | $V(G) = e - n + 2$ | — | $V(G) = 4$ (3/4 nhánh lộ dữ liệu) | **$V(G) = 1$ (0 nhánh lộ dữ liệu)** |
+| **Tỷ lệ Pass bộ Test Bảo mật & Nghiệp vụ** | Passed TCs / Total Automated TCs | — | Phát hiện đúng 100% lỗi cài cắm | **100% Pass (0 Regression)** |

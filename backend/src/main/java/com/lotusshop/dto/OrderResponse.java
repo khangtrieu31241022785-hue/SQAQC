@@ -19,6 +19,9 @@ public record OrderResponse(
         String voucherCode,
         BigDecimal discountAmount,
         BigDecimal finalTotal,
+        String ambassadorCode,
+        String ambassadorName,
+        BigDecimal commissionAmount,
         LocalDateTime createdAt,
         LocalDateTime updatedAt,
         List<OrderItemResponse> items
@@ -36,6 +39,9 @@ public record OrderResponse(
                 order.getVoucherCode(),
                 order.getDiscountAmount(),
                 order.getFinalTotal(),
+                order.getAmbassadorCode(),
+                order.getAmbassadorName(),
+                order.getCommissionAmount() == null ? BigDecimal.ZERO : order.getCommissionAmount(),
                 order.getCreatedAt(),
                 order.getUpdatedAt(),
                 order.getItems().stream().map(OrderItemResponse::from).toList()

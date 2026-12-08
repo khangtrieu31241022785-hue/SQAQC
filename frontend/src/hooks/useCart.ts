@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { CartItem, Product } from '../types';
 
-const CART_STORAGE_KEY = 'aura_store_cart_v1';
+const CART_STORAGE_KEY = 'lotus_shop_cart_v1';
 
 function readInitialCart(): CartItem[] {
   try {

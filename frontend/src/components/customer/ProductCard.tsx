@@ -1,26 +1,28 @@
 import React from 'react';
-import { PackageCheck, Plus, ShoppingBag } from 'lucide-react';
+import { Award, PackageCheck, Plus, ShoppingBag } from 'lucide-react';
 import { Product } from '../../types';
 import { FALLBACK_PRODUCT_IMAGE, formatVND } from '../../utils/format';
 
 interface ProductCardProps {
   product: Product;
   cartQuantity: number;
+  isCuratedByAmbassador?: boolean;
   onAddToCart: (product: Product) => void;
 }
 
 export const ProductCard: React.FC<ProductCardProps> = ({
   product,
   cartQuantity,
+  isCuratedByAmbassador = false,
   onAddToCart,
 }) => {
   const isOutOfStock = product.stock <= 0;
   const reachedMaxStock = !isOutOfStock && cartQuantity >= product.stock;
 
   return (
-    <article className="group flex flex-col overflow-hidden rounded-2xl border border-slate-200/80 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-slate-300 hover:shadow-lg hover:shadow-slate-900/5">
+    <article className="group flex flex-col overflow-hidden rounded-2xl border border-stone-200/90 bg-white shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-emerald-300 hover:shadow-lg hover:shadow-emerald-950/5">
       {/* Image */}
-      <div className="relative aspect-[4/3] overflow-hidden bg-slate-100">
+      <div className="relative aspect-[4/3] overflow-hidden bg-stone-100">
         <img
           src={product.imageUrl || FALLBACK_PRODUCT_IMAGE}
           alt={product.name}
@@ -37,10 +39,16 @@ export const ProductCard: React.FC<ProductCardProps> = ({
         />
 
         {/* Top badges */}
-        <div className="absolute left-3 top-3 flex items-center gap-1.5">
-          <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-slate-700 shadow-sm backdrop-blur-sm">
+        <div className="absolute left-3 top-3 flex flex-col items-start gap-1.5">
+          <span className="rounded-lg bg-white/90 px-2.5 py-1 text-[11px] font-semibold text-emerald-900 shadow-sm backdrop-blur-sm">
             {product.category}
           </span>
+          {isCuratedByAmbassador && (
+            <span className="inline-flex items-center gap-1 rounded-lg bg-rose-600/95 px-2 py-0.5 text-[10px] font-bold text-white shadow-sm">
+              <Award className="h-3 w-3" />
+              Đại sứ khuyên dùng
+            </span>
+          )}
         </div>
 
         <div className="absolute right-3 top-3">
@@ -70,11 +78,11 @@ export const ProductCard: React.FC<ProductCardProps> = ({
 
         <div className="mt-auto pt-4">
           <div className="flex items-baseline justify-between gap-2">
-            <span className="text-lg font-extrabold tracking-tight text-slate-900">
+            <span className="text-lg font-extrabold tracking-tight text-emerald-900">
               {formatVND(product.price)}
             </span>
             <span className="inline-flex items-center gap-1 text-xs font-medium text-slate-500">
-              <PackageCheck className="h-3.5 w-3.5 text-slate-400" />
+              <PackageCheck className="h-3.5 w-3.5 text-emerald-600" />
               <span>Tồn kho: {product.stock}</span>
             </span>
           </div>
@@ -85,10 +93,10 @@ export const ProductCard: React.FC<ProductCardProps> = ({
             onClick={() => onAddToCart(product)}
             className={`mt-3.5 flex w-full items-center justify-center gap-2 rounded-xl px-4 py-2.5 text-xs font-semibold transition sm:text-sm ${
               isOutOfStock
-                ? 'cursor-not-allowed bg-slate-100 text-slate-400'
+                ? 'cursor-not-allowed bg-stone-100 text-slate-400'
                 : reachedMaxStock
                 ? 'cursor-not-allowed bg-amber-50 text-amber-700 ring-1 ring-amber-200'
-                : 'bg-slate-900 text-white shadow-sm hover:bg-indigo-600 active:scale-[0.98]'
+                : 'bg-emerald-900 text-white shadow-sm hover:bg-emerald-700 active:scale-[0.98]'
             }`}
           >
             {isOutOfStock ? (

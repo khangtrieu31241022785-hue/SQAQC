@@ -5,6 +5,8 @@ public record SeedResetResponse(
         String message,
         long productsCount,
         long vouchersCount,
-        long ordersCount
+        long ordersCount,
+        long ambassadorsCount,
+        long giftRequestsCount
 ) {
 }

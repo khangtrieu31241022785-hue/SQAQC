@@ -151,6 +151,11 @@ export const OrderManagement: React.FC<OrderManagementProps> = ({
                     <span className="text-xs text-slate-500">
                       {formatDateTime(order.createdAt)}
                     </span>
+                    {order.ambassadorCode && (
+                      <span className="rounded-full bg-rose-50 px-2.5 py-0.5 text-[11px] font-bold text-rose-700 ring-1 ring-inset ring-rose-200">
+                        Đại sứ: {order.ambassadorCode} (HH: {formatVND(order.commissionAmount)})
+                      </span>
+                    )}
                   </div>
 
                   {/* Lifecycle Transition Actions */}

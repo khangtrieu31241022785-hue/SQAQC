@@ -1,7 +1,7 @@
 {
   "info": {
-    "name": "LotusShop-AccessControl",
-    "description": "Bộ kiểm thử tự động kiểm soát phân quyền và chống IDOR cho dự án Lotus Store (Nhóm 09 - SQA/QC)",
+    "name": "LotusShop-AccessControl-and-B2A2C",
+    "description": "Bộ kiểm thử tự động kiểm soát phân quyền, chống IDOR và nghiệp vụ hoa hồng Đại sứ B2A2C cho dự án LotusShop (Nhóm 09 - SQA/QC - UEH)",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "variable": [
@@ -70,7 +70,7 @@
       }
     },
     {
-      "name": "3. TC-AC-08 - Tra cứu SĐT ký tự đặc biệt (SQA-BUG-04 / REQ-13)",
+      "name": "3. TC-AC-08 - Tra cứu SĐT ký tự đặc biệt (SQA-BUG-04 / REQ-07)",
       "event": [
         {
           "listen": "test",
@@ -92,6 +92,63 @@
         "method": "GET",
         "header": [],
         "url": "{{baseUrl}}/api/orders/lookup?phone=@@@"
+      }
+    },
+    {
+      "name": "4. TC-B2A-05 - Kiểm tra Dashboard Hoa hồng Đại sứ AMB-UEHGREEN (SQA-BUG-05 & DEF-AC-009)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-B2A-05A (DEF-AC-009): Không có token phải bị từ chối 401/403\", function () {",
+              "    pm.expect(pm.response.code).to.be.oneOf([401, 403]);",
+              "});",
+              "if (pm.response.code === 200) {",
+              "    const body = pm.response.json();",
+              "    pm.test(\"TC-B2A-05B (SQA-BUG-05): Hoa hồng thực nhận chỉ tính trên đơn COMPLETED (325.200đ)\", function () {",
+              "        pm.expect(body.earnedCommission).to.eql(325200);",
+              "    });",
+              "}"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/ambassadors/AMB-UEHGREEN/dashboard"
+      }
+    },
+    {
+      "name": "5. TC-B2A-06B - Chặn gửi Yêu cầu Set Quà Sen số lượng âm (SQA-BUG-06B)",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test(\"TC-B2A-06B: Yêu cầu set quà có số lượng < 5 phải trả về 400 Bad Request\", function () {",
+              "    pm.expect(pm.response.code).to.eql(400);",
+              "});"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"requesterName\": \"CLB Kiểm Thử Newman\",\n  \"requesterPhone\": \"0903112233\",\n  \"organizationName\": \"UEH QA Lab\",\n  \"occasion\": \"Hội thảo SQA\",\n  \"quantity\": -5,\n  \"budgetPerSet\": 500000,\n  \"ambassadorCode\": \"AMB-UEHGREEN\"\n}"
+        },
+        "url": "{{baseUrl}}/api/gift-requests"
       }
     }
   ]

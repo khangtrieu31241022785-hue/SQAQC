@@ -5,14 +5,17 @@ import { ConfirmModal } from './components/ConfirmModal';
 import { Navbar } from './components/Navbar';
 import { ToastContainer } from './components/ToastContainer';
 import { AdminView } from './components/admin/AdminView';
+import { AmbassadorPortalView } from './components/ambassador/AmbassadorPortalView';
 import { CartDrawer } from './components/customer/CartDrawer';
 import { CustomerView } from './components/customer/CustomerView';
 import { useCart } from './hooks/useCart';
 import {
   AdminTab,
+  Ambassador,
   AppRole,
   CustomerTab,
   DashboardSummary,
+  GiftSetRequest,
   Order,
   Product,
   SortOption,
@@ -27,7 +30,10 @@ export function App() {
 
   const [products, setProducts] = useState<Product[]>([]);
   const [vouchers, setVouchers] = useState<Voucher[]>([]);
+  const [ambassadors, setAmbassadors] = useState<Ambassador[]>([]);
+  const [selectedAmbassador, setSelectedAmbassador] = useState<Ambassador | null>(null);
   const [orders, setOrders] = useState<Order[]>([]);
+  const [giftRequests, setGiftRequests] = useState<GiftSetRequest[]>([]);
   const [summary, setSummary] = useState<DashboardSummary | null>(null);
 
   const [loading, setLoading] = useState<boolean>(true);
@@ -63,16 +69,25 @@ export function App() {
   const loadAllData = useCallback(async () => {
     try {
       setBackendError(null);
-      const [productsData, vouchersData, ordersData, summaryData] = await Promise.all([
-        api.getProducts(),
-        api.getVouchers(),
-        api.getOrders(),
-        api.getDashboardSummary(),
-      ]);
+      // [DEF-AC-001 / AC-D02] In Release v1.0 Beta, client fetches all public endpoints regardless of role
+      const [productsData, vouchersData, ambassadorsData, ordersData, giftData, summaryData] =
+        await Promise.all([
+          api.getProducts(),
+          api.getVouchers(),
+          api.getAmbassadors(),
+          api.getOrders(),
+          api.getGiftRequests(),
+          api.getDashboardSummary(),
+        ]);
       setProducts(productsData);
       setVouchers(vouchersData);
+      setAmbassadors(ambassadorsData);
       setOrders(ordersData);
+      setGiftRequests(giftData);
       setSummary(summaryData);
+      setSelectedAmbassador((prev) =>
+        prev ? ambassadorsData.find((a) => a.code === prev.code) ?? null : null
+      );
     } catch (err) {
       const msg =
         err instanceof Error
@@ -93,7 +108,7 @@ export function App() {
   const handleAddToCart = (product: Product) => {
     const result = cart.addItem(product);
     if (result.ok) {
-      notify('success', 'Đã thêm vào giỏ hàng', product.name);
+      notify('success', 'Đã thêm vào giỏ hàng Sen', product.name);
     } else if (result.reason) {
       notify('warning', 'Không thể thêm sản phẩm', result.reason);
     }
@@ -107,6 +122,7 @@ export function App() {
       setSearch('');
       setCategory('Tất cả');
       setSort('default');
+      setSelectedAmbassador(null);
       setLookupInitialPhone(undefined);
       await loadAllData();
       setResetModalOpen(false);
@@ -126,7 +142,7 @@ export function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
+    <div className="min-h-screen bg-stone-50 text-slate-900">
       <Navbar
         role={role}
         onRoleChange={(nextRole) => setRole(nextRole)}
@@ -134,6 +150,7 @@ export function App() {
         onOpenCart={() => setCartOpen(true)}
         onRequestReset={() => setResetModalOpen(true)}
         isResetting={resetting}
+        selectedAmbassador={selectedAmbassador}
       />
 
       <main className="mx-auto max-w-7xl px-4 py-8 sm:px-6 lg:px-8">
@@ -142,10 +159,9 @@ export function App() {
             <div className="flex items-start gap-3">
               <ServerCrash className="mt-0.5 h-5 w-5 shrink-0 text-rose-600" />
               <div className="text-sm">
-                <p className="font-bold">Chưa kết nối được với API Backend</p>
+                <p className="font-bold">Chưa kết nối được với API Backend LotusShop</p>
                 <p className="mt-0.5 text-xs text-rose-700">
-                  {backendError}. Hãy đảm bảo Spring Boot đang chạy tại cổng 8080 và MariaDB đã
-                  khởi động.
+                  {backendError}. Hãy đảm bảo Spring Boot đang chạy tại cổng 8080 (MariaDB hoặc H2).
                 </p>
               </div>
             </div>
@@ -163,11 +179,14 @@ export function App() {
           </div>
         )}
 
-        {role === 'customer' ? (
+        {role === 'customer' && (
           <CustomerView
             activeTab={customerTab}
             onTabChange={setCustomerTab}
             products={products}
+            ambassadors={ambassadors}
+            selectedAmbassador={selectedAmbassador}
+            onSelectAmbassador={setSelectedAmbassador}
             loadingProducts={loading}
             search={search}
             onSearchChange={setSearch}
@@ -179,15 +198,36 @@ export function App() {
             onAddToCart={handleAddToCart}
             lookupInitialPhone={lookupInitialPhone}
             onOrderCancelled={loadAllData}
+            onGiftRequestCreated={loadAllData}
             notify={notify}
           />
-        ) : (
+        )}
+
+        {role === 'ambassador' && (
+          <AmbassadorPortalView
+            ambassadors={ambassadors}
+            onOpenStorefrontAsCustomer={(amb) => {
+              setSelectedAmbassador(amb);
+              setRole('customer');
+              setCustomerTab('store');
+              notify(
+                'info',
+                `Đang xem Góc Tuyển Chọn của ${amb.code}`,
+                `Trải nghiệm giao diện khách hàng khi truy cập từ liên kết của ${amb.name}.`
+              );
+            }}
+            notify={notify}
+          />
+        )}
+
+        {role === 'admin' && (
           <AdminView
             activeTab={adminTab}
             onTabChange={setAdminTab}
             summary={summary}
             products={products}
             orders={orders}
+            giftRequests={giftRequests}
             loading={loading}
             onDataChanged={loadAllData}
             notify={notify}
@@ -195,12 +235,12 @@ export function App() {
         )}
       </main>
 
-      <footer className="mt-16 border-t border-slate-200 bg-white">
+      <footer className="mt-16 border-t border-stone-200 bg-white">
         <div className="mx-auto flex max-w-7xl flex-col items-center justify-between gap-2 px-4 py-6 text-xs text-slate-500 sm:flex-row sm:px-6 lg:px-8">
           <p className="font-medium text-slate-700">
-            AURA STORE — Release v1.0 (Beta) • Spring Boot + React TypeScript + MariaDB
+            LOTUS SHOP (B2A2C) — Release v1.0 (Beta) • Spring Boot 3 + React TypeScript + MariaDB
           </p>
-          <p>Phục vụ thực hành Kiểm thử Phần mềm (SQA &amp; QC)</p>
+          <p>Hệ sinh thái Thương mại Sen &amp; Thiên nhiên • Phục vụ Kiểm thử SQA &amp; QC (Nhóm 09 - UEH)</p>
         </div>
       </footer>
 
@@ -210,6 +250,9 @@ export function App() {
         items={cart.items}
         products={products}
         vouchers={vouchers}
+        ambassadors={ambassadors}
+        selectedAmbassador={selectedAmbassador}
+        onSelectAmbassador={setSelectedAmbassador}
         subtotal={cart.subtotal}
         onUpdateQty={cart.updateQuantity}
         onRemoveItem={cart.removeItem}
@@ -221,8 +264,8 @@ export function App() {
 
       <ConfirmModal
         open={resetModalOpen}
-        title="Khôi phục Dữ liệu Mẫu?"
-        description="Thao tác này sẽ xóa toàn bộ sản phẩm/đơn hàng phát sinh trong quá trình test và khôi phục lại đúng 8 sản phẩm, 2 voucher (UEH10, FREESHIP) và 4 đơn hàng mẫu ban đầu."
+        title="Khôi phục Dữ liệu Mẫu LotusShop B2A2C?"
+        description="Thao tác này sẽ xóa dữ liệu phát sinh trong quá trình kiểm thử và khôi phục lại 8 sản phẩm Sen, 2 voucher (UEH10, FREESHIP), 3 Đại sứ, 4 đơn hàng và 2 dự án Set Quà mẫu ban đầu."
         confirmText="Reset Dữ liệu Mẫu"
         cancelText="Hủy bỏ"
         variant="primary"

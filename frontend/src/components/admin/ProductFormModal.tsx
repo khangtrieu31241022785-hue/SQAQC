@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { X } from 'lucide-react';
-import { Product, ProductPayload } from '../../types';
+import { LOTUS_CATEGORIES, Product, ProductPayload } from '../../types';
 
 interface ProductFormModalProps {
   open: boolean;
@@ -11,7 +11,7 @@ interface ProductFormModalProps {
   onSubmit: (payload: ProductPayload) => Promise<void>;
 }
 
-const CATEGORIES = ['Áo', 'Quần', 'Phụ kiện'];
+const CATEGORIES = [...LOTUS_CATEGORIES];
 
 export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   open,
@@ -22,7 +22,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
   onSubmit,
 }) => {
   const [name, setName] = useState('');
-  const [category, setCategory] = useState('Áo');
+  const [category, setCategory] = useState<string>(LOTUS_CATEGORIES[0]);
   const [price, setPrice] = useState('');
   const [stock, setStock] = useState('');
   const [imageUrl, setImageUrl] = useState('');
@@ -40,7 +40,7 @@ export const ProductFormModal: React.FC<ProductFormModalProps> = ({
       setDescription(initialProduct.description ?? '');
     } else {
       setName('');
-      setCategory('Áo');
+      setCategory(LOTUS_CATEGORIES[0]);
       setPrice('');
       setStock('10');
       setImageUrl('');

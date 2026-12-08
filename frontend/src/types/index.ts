@@ -1,12 +1,24 @@
-export type AppRole = 'customer' | 'admin';
+export type AppRole = 'customer' | 'ambassador' | 'admin';
 
-export type CustomerTab = 'store' | 'lookup';
-export type AdminTab = 'dashboard' | 'products' | 'orders';
+export type CustomerTab = 'store' | 'ambassadors' | 'gift-service' | 'lookup';
+export type AdminTab = 'dashboard' | 'products' | 'orders' | 'gift-requests';
 
-export type ProductCategory = 'Áo' | 'Quần' | 'Phụ kiện';
+export type ProductCategory =
+  | 'Trà & Dưỡng sinh'
+  | 'Chăm sóc & Hương trị liệu'
+  | 'Thiết kế & Quà tặng Sen';
+
+export const LOTUS_CATEGORIES: ProductCategory[] = [
+  'Trà & Dưỡng sinh',
+  'Chăm sóc & Hương trị liệu',
+  'Thiết kế & Quà tặng Sen',
+];
+
 export type SortOption = 'default' | 'price_asc' | 'price_desc';
 
 export type OrderStatus = 'PENDING' | 'SHIPPING' | 'COMPLETED' | 'CANCELLED';
+
+export type GiftRequestStatus = 'NEW' | 'QUOTED' | 'COMPLETED' | 'CANCELLED';
 
 export interface Product {
   id: number;
@@ -49,6 +61,69 @@ export interface VoucherValidateResponse {
   message: string;
 }
 
+export interface Ambassador {
+  id: number;
+  code: string;
+  name: string;
+  segment: string;
+  phone: string;
+  email: string;
+  bio: string;
+  avatarUrl: string;
+  commissionRate: number;
+  partnerDiscountRate: number;
+  curatedProductIds: number[];
+  active: boolean;
+}
+
+export interface GiftSetRequest {
+  id: number;
+  requestCode: string;
+  requesterName: string;
+  requesterPhone: string;
+  organizationName: string;
+  occasion: string;
+  quantity: number;
+  budgetPerSet: number;
+  estimatedTotal: number;
+  customEngraving: string;
+  ambassadorCode: string | null;
+  estimatedCommission: number;
+  status: GiftRequestStatus;
+  statusLabel: string;
+  notes: string;
+  createdAt: string;
+}
+
+export interface CreateGiftSetRequestPayload {
+  requesterName: string;
+  requesterPhone: string;
+  organizationName?: string;
+  occasion: string;
+  quantity: number;
+  budgetPerSet: number;
+  customEngraving?: string;
+  ambassadorCode?: string | null;
+  notes?: string;
+}
+
+export interface AmbassadorDashboard {
+  ambassador: Ambassador;
+  totalReferredOrders: number;
+  completedOrdersCount: number;
+  pendingOrdersCount: number;
+  cancelledOrdersCount: number;
+  referredGrossSubtotal: number;
+  completedNetRevenue: number;
+  earnedCommission: number;
+  pendingCommission: number;
+  giftServiceCommission: number;
+  totalPayoutEligible: number;
+  tier: string;
+  referredOrders: Order[];
+  referredGiftRequests: GiftSetRequest[];
+}
+
 export interface CartItem {
   productId: number;
   name: string;
@@ -82,6 +157,9 @@ export interface Order {
   voucherCode: string | null;
   discountAmount: number;
   finalTotal: number;
+  ambassadorCode: string | null;
+  ambassadorName: string | null;
+  commissionAmount: number;
   createdAt: string;
   updatedAt: string;
   items: OrderItem[];
@@ -92,6 +170,7 @@ export interface CreateOrderPayload {
   customerPhone: string;
   customerAddress: string;
   voucherCode?: string | null;
+  ambassadorCode?: string | null;
   items: { productId: number; quantity: number }[];
 }
 
@@ -126,6 +205,8 @@ export interface SeedResetResponse {
   productsCount: number;
   vouchersCount: number;
   ordersCount: number;
+  ambassadorsCount?: number;
+  giftRequestsCount?: number;
 }
 
 export interface ToastMessage {

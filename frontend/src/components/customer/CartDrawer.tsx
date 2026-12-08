@@ -1,5 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import {
+  Award,
   CheckCircle2,
   Minus,
   Plus,
@@ -9,7 +10,14 @@ import {
   X,
 } from 'lucide-react';
 import { api, ApiError } from '../../api/client';
-import { CartItem, Order, Product, Voucher, VoucherValidateResponse } from '../../types';
+import {
+  Ambassador,
+  CartItem,
+  Order,
+  Product,
+  Voucher,
+  VoucherValidateResponse,
+} from '../../types';
 import { FALLBACK_PRODUCT_IMAGE, formatVND } from '../../utils/format';
 
 interface CartDrawerProps {
@@ -18,6 +26,9 @@ interface CartDrawerProps {
   items: CartItem[];
   products: Product[];
   vouchers: Voucher[];
+  ambassadors: Ambassador[];
+  selectedAmbassador: Ambassador | null;
+  onSelectAmbassador: (amb: Ambassador | null) => void;
   subtotal: number;
   onUpdateQty: (productId: number, delta: number) => { ok: boolean; reason?: string };
   onRemoveItem: (productId: number) => void;
@@ -33,6 +44,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   items,
   products,
   vouchers,
+  ambassadors,
+  selectedAmbassador,
+  onSelectAmbassador,
   subtotal,
   onUpdateQty,
   onRemoveItem,
@@ -50,6 +64,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [voucherError, setVoucherError] = useState<string | null>(null);
   const [validatingVoucher, setValidatingVoucher] = useState(false);
 
+  const [ambassadorCodeInput, setAmbassadorCodeInput] = useState(selectedAmbassador?.code ?? '');
+
   const [formErrors, setFormErrors] = useState<{
     name?: string;
     phone?: string;
@@ -58,9 +74,15 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
   const [submitting, setSubmitting] = useState(false);
   const [completedOrder, setCompletedOrder] = useState<Order | null>(null);
 
-  const productMap = new Map(products.map((p) => [p.id, p]));
+  useEffect(() => {
+    setAmbassadorCodeInput(selectedAmbassador?.code ?? '');
+  }, [selectedAmbassador]);
 
-  // Re-validate applied voucher whenever subtotal changes
+  const productMap = new Map(products.map((p) => [p.id, p]));
+  const matchedAmbassador =
+    ambassadors.find((a) => a.code.toUpperCase() === ambassadorCodeInput.trim().toUpperCase()) ??
+    null;
+
   useEffect(() => {
     if (!appliedVoucher) return;
     if (items.length === 0) {
@@ -108,7 +130,6 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     setVoucherError(null);
     try {
       const res = await api.validateVoucher(code, subtotal);
-      // [SQA-BUG-02] Display backend discountAmount directly (UEH10 above 500k exceeds 50k cap)
       setAppliedVoucher(res);
       setVoucherCodeInput(res.code);
       notify('success', `Đã áp dụng mã ${res.code}`, res.description);
@@ -167,6 +188,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         customerPhone: customerPhone.trim().replace(/\s+/g, ''),
         customerAddress: customerAddress.trim(),
         voucherCode: appliedVoucher?.code ?? null,
+        ambassadorCode: ambassadorCodeInput.trim() ? ambassadorCodeInput.trim().toUpperCase() : null,
         items: items.map((item) => ({
           productId: item.productId,
           quantity: item.quantity,
@@ -182,7 +204,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
       notify(
         'success',
         `Đặt hàng thành công (${created.orderCode})`,
-        'Đơn hàng đang ở trạng thái Chờ xác nhận và đã trừ tồn kho.'
+        created.ambassadorCode
+          ? `Đơn hàng gắn mã Đại sứ ${created.ambassadorCode} và đã trừ tồn kho.`
+          : 'Đơn hàng đang ở trạng thái Chờ xác nhận và đã trừ tồn kho.'
       );
     } catch (err) {
       const msg = err instanceof Error ? err.message : 'Đặt hàng thất bại, vui lòng thử lại';
@@ -192,7 +216,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
     }
   };
 
-  const discountAmount = appliedVoucher?.discountAmount ?? 0;
+  const partnerDiscountPreview =
+    !appliedVoucher && matchedAmbassador
+      ? Math.min(50000, Math.round((subtotal * matchedAmbassador.partnerDiscountRate) / 100))
+      : 0;
+
+  const discountAmount = appliedVoucher ? appliedVoucher.discountAmount : partnerDiscountPreview;
   const finalTotal = Math.max(0, subtotal - discountAmount);
 
   const handleCloseDrawer = () => {
@@ -209,13 +238,13 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
         aria-label="Giỏ hàng và Thanh toán"
       >
         {/* Header */}
-        <div className="flex items-center justify-between border-b border-slate-200 px-5 py-4">
+        <div className="flex items-center justify-between border-b border-stone-200 px-5 py-4">
           <div className="flex items-center gap-2.5">
-            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-indigo-50 text-indigo-600">
+            <div className="flex h-9 w-9 items-center justify-center rounded-xl bg-emerald-50 text-emerald-700">
               <ShoppingBag className="h-5 w-5" />
             </div>
             <div>
-              <h2 className="text-base font-bold text-slate-900">Giỏ hàng &amp; Thanh toán</h2>
+              <h2 className="text-base font-bold text-slate-900">Giỏ hàng Sen &amp; Thanh toán</h2>
               <p className="text-xs text-slate-500">
                 {items.reduce((acc, i) => acc + i.quantity, 0)} sản phẩm đã chọn
               </p>
@@ -224,7 +253,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
           <button
             type="button"
             onClick={handleCloseDrawer}
-            className="rounded-xl p-2 text-slate-400 transition hover:bg-slate-100 hover:text-slate-700"
+            className="rounded-xl p-2 text-slate-400 transition hover:bg-stone-100 hover:text-slate-700"
             aria-label="Đóng giỏ hàng"
           >
             <X className="h-5 w-5" />
@@ -238,14 +267,12 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               <div className="flex h-14 w-14 items-center justify-center rounded-full bg-emerald-100 text-emerald-600">
                 <CheckCircle2 className="h-8 w-8" />
               </div>
-              <h3 className="mt-4 text-lg font-extrabold text-slate-900">
-                Đặt hàng thành công!
-              </h3>
+              <h3 className="mt-4 text-lg font-extrabold text-slate-900">Đặt hàng thành công!</h3>
               <p className="mt-1 text-sm text-slate-600">
                 Mã đơn hàng:{' '}
-                <span className="font-bold text-indigo-600">{completedOrder.orderCode}</span>
+                <span className="font-bold text-emerald-800">{completedOrder.orderCode}</span>
               </p>
-              <div className="mt-4 w-full space-y-2 rounded-xl bg-white p-4 text-left text-xs text-slate-600 shadow-sm ring-1 ring-slate-200">
+              <div className="mt-4 w-full space-y-2 rounded-xl bg-white p-4 text-left text-xs text-slate-600 shadow-sm ring-1 ring-stone-200">
                 <div className="flex justify-between">
                   <span>Khách hàng:</span>
                   <span className="font-semibold text-slate-900">
@@ -258,13 +285,21 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     {completedOrder.customerPhone}
                   </span>
                 </div>
+                {completedOrder.ambassadorCode && (
+                  <div className="flex justify-between">
+                    <span>Đại sứ đồng hành:</span>
+                    <span className="font-semibold text-rose-600">
+                      {completedOrder.ambassadorCode}
+                    </span>
+                  </div>
+                )}
                 <div className="flex justify-between">
                   <span>Trạng thái:</span>
                   <span className="font-semibold text-amber-700">{completedOrder.statusLabel}</span>
                 </div>
-                <div className="flex justify-between border-t border-slate-100 pt-2 text-sm font-bold text-slate-900">
+                <div className="flex justify-between border-t border-stone-100 pt-2 text-sm font-bold text-slate-900">
                   <span>Tổng thanh toán:</span>
-                  <span className="text-indigo-600">{formatVND(completedOrder.finalTotal)}</span>
+                  <span className="text-emerald-800">{formatVND(completedOrder.finalTotal)}</span>
                 </div>
               </div>
 
@@ -277,14 +312,14 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     onClose();
                     onGoToLookupWithPhone(phone);
                   }}
-                  className="w-full rounded-xl bg-indigo-600 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-700"
+                  className="w-full rounded-xl bg-emerald-900 px-4 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
                 >
                   Tra cứu đơn hàng vừa đặt
                 </button>
                 <button
                   type="button"
                   onClick={handleCloseDrawer}
-                  className="w-full rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-slate-50"
+                  className="w-full rounded-xl border border-stone-200 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 transition hover:bg-stone-50"
                 >
                   Tiếp tục mua sắm
                 </button>
@@ -292,23 +327,23 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
             </div>
           ) : items.length === 0 ? (
             <div className="flex flex-col items-center justify-center py-16 text-center">
-              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-slate-100 text-slate-400">
+              <div className="flex h-16 w-16 items-center justify-center rounded-2xl bg-stone-100 text-slate-400">
                 <ShoppingBag className="h-8 w-8" />
               </div>
               <h3 className="mt-4 text-base font-bold text-slate-900">Giỏ hàng đang trống</h3>
               <p className="mt-1 max-w-xs text-sm text-slate-500">
-                Hãy chọn thêm sản phẩm yêu thích từ cửa hàng để bắt đầu đặt hàng.
+                Hãy chọn trà sen, hương trị liệu hoặc hộp quà thiên nhiên để bắt đầu đặt hàng.
               </p>
               <button
                 type="button"
                 onClick={handleCloseDrawer}
-                className="mt-5 rounded-xl bg-slate-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-indigo-600"
+                className="mt-5 rounded-xl bg-emerald-900 px-5 py-2.5 text-sm font-semibold text-white transition hover:bg-emerald-800"
               >
-                Khám phá sản phẩm
+                Khám phá sản phẩm Sen
               </button>
             </div>
           ) : (
-            <div className="space-y-6">
+            <div className="space-y-5">
               {/* Cart Items */}
               <div className="space-y-3">
                 {items.map((item) => {
@@ -318,7 +353,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                   return (
                     <div
                       key={item.productId}
-                      className="flex gap-3.5 rounded-2xl border border-slate-200/80 bg-slate-50/50 p-3"
+                      className="flex gap-3.5 rounded-2xl border border-stone-200/80 bg-stone-50/50 p-3"
                     >
                       <img
                         src={item.imageUrl || FALLBACK_PRODUCT_IMAGE}
@@ -328,7 +363,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             e.currentTarget.src = FALLBACK_PRODUCT_IMAGE;
                           }
                         }}
-                        className="h-20 w-20 shrink-0 rounded-xl object-cover bg-slate-100"
+                        className="h-20 w-20 shrink-0 rounded-xl bg-stone-100 object-cover"
                       />
                       <div className="flex min-w-0 flex-1 flex-col justify-between">
                         <div className="flex items-start justify-between gap-2">
@@ -336,7 +371,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                             <h4 className="line-clamp-2 text-sm font-bold text-slate-900">
                               {item.name}
                             </h4>
-                            <p className="mt-0.5 text-xs font-semibold text-indigo-600">
+                            <p className="mt-0.5 text-xs font-semibold text-emerald-800">
                               {formatVND(item.price)}
                             </p>
                           </div>
@@ -351,11 +386,11 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                         </div>
 
                         <div className="mt-2 flex items-center justify-between">
-                          <div className="inline-flex items-center rounded-xl border border-slate-200 bg-white p-0.5">
+                          <div className="inline-flex items-center rounded-xl border border-stone-200 bg-white p-0.5">
                             <button
                               type="button"
                               onClick={() => handleQtyChange(item.productId, -1)}
-                              className="rounded-lg p-1.5 text-slate-600 transition hover:bg-slate-100"
+                              className="rounded-lg p-1.5 text-slate-600 transition hover:bg-stone-100"
                               aria-label="Giảm số lượng"
                             >
                               <Minus className="h-3.5 w-3.5" />
@@ -372,7 +407,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                                   ? `Không thể vượt quá tồn kho (${liveStock})`
                                   : 'Tăng số lượng'
                               }
-                              className="rounded-lg p-1.5 text-slate-600 transition hover:bg-slate-100 disabled:cursor-not-allowed disabled:opacity-40"
+                              className="rounded-lg p-1.5 text-slate-600 transition hover:bg-stone-100 disabled:cursor-not-allowed disabled:opacity-40"
                               aria-label="Tăng số lượng"
                             >
                               <Plus className="h-3.5 w-3.5" />
@@ -389,12 +424,59 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                 })}
               </div>
 
+              {/* B2A2C Ambassador Attribution */}
+              <div className="rounded-2xl border border-rose-200/80 bg-rose-50/40 p-4">
+                <div className="flex items-center justify-between">
+                  <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-rose-800">
+                    <Award className="h-3.5 w-3.5 text-rose-600" />
+                    Mã Đại sứ đồng hành (B2A2C)
+                  </span>
+                  {ambassadorCodeInput && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setAmbassadorCodeInput('');
+                        onSelectAmbassador(null);
+                      }}
+                      className="text-xs font-semibold text-slate-500 hover:text-rose-600"
+                    >
+                      Bỏ chọn
+                    </button>
+                  )}
+                </div>
+
+                <select
+                  value={ambassadorCodeInput}
+                  onChange={(e) => {
+                    const code = e.target.value;
+                    setAmbassadorCodeInput(code);
+                    const found = ambassadors.find((a) => a.code === code) ?? null;
+                    onSelectAmbassador(found);
+                  }}
+                  className="mt-2 w-full rounded-xl border border-rose-200 bg-white px-3 py-2 text-xs font-semibold text-slate-800 outline-none focus:border-rose-400"
+                >
+                  <option value="">-- Mua trực tiếp không qua Đại sứ --</option>
+                  {ambassadors.map((amb) => (
+                    <option key={amb.code} value={amb.code}>
+                      {amb.code} • {amb.name} (-{amb.partnerDiscountRate}%)
+                    </option>
+                  ))}
+                </select>
+                {matchedAmbassador && (
+                  <p className="mt-1.5 text-[11px] text-rose-800">
+                    {appliedVoucher
+                      ? `Đang dùng voucher ${appliedVoucher.code}; đơn hàng vẫn ghi nhận doanh số cho ${matchedAmbassador.name}.`
+                      : `Tự động giảm ${matchedAmbassador.partnerDiscountRate}% ưu đãi đối tác (tối đa 50.000đ) từ ${matchedAmbassador.name}.`}
+                  </p>
+                )}
+              </div>
+
               {/* Voucher Input */}
-              <div className="rounded-2xl border border-slate-200 bg-white p-4">
+              <div className="rounded-2xl border border-stone-200 bg-white p-4">
                 <div className="flex items-center justify-between">
                   <span className="flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
-                    <Tag className="h-3.5 w-3.5 text-indigo-600" />
-                    Mã giảm giá
+                    <Tag className="h-3.5 w-3.5 text-emerald-700" />
+                    Mã giảm giá sự kiện
                   </span>
                   {appliedVoucher && (
                     <button
@@ -413,27 +495,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     value={voucherCodeInput}
                     onChange={(e) => setVoucherCodeInput(e.target.value.toUpperCase())}
                     placeholder="Nhập mã (VD: UEH10, FREESHIP)"
-                    className="flex-1 rounded-xl border border-slate-200 px-3 py-2 text-sm font-medium uppercase text-slate-900 outline-none transition placeholder:normal-case placeholder:text-slate-400 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10"
+                    className="flex-1 rounded-xl border border-stone-200 px-3 py-2 text-sm font-medium uppercase text-slate-900 outline-none transition placeholder:normal-case placeholder:text-slate-400 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10"
                   />
                   <button
                     type="button"
                     disabled={validatingVoucher}
                     onClick={() => handleApplyVoucher()}
-                    className="shrink-0 rounded-xl bg-slate-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-indigo-600 disabled:opacity-60"
+                    className="shrink-0 rounded-xl bg-emerald-900 px-4 py-2 text-xs font-semibold text-white transition hover:bg-emerald-700 disabled:opacity-60"
                   >
                     {validatingVoucher ? 'Đang kiểm...' : 'Áp dụng'}
                   </button>
                 </div>
 
-                {/* Quick voucher pills */}
                 <div className="mt-2.5 flex flex-wrap gap-1.5">
-                  {(vouchers.length > 0
-                    ? vouchers
-                    : [
-                        { code: 'UEH10', description: 'Giảm 10% tối đa 50.000đ cho đơn từ 200.000đ' },
-                        { code: 'FREESHIP', description: 'Giảm trực tiếp 30.000đ' },
-                      ]
-                  ).map((v) => (
+                  {vouchers.map((v) => (
                     <button
                       key={v.code}
                       type="button"
@@ -444,8 +519,8 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                       title={v.description}
                       className={`rounded-lg border px-2.5 py-1 text-[11px] font-semibold transition ${
                         appliedVoucher?.code === v.code
-                          ? 'border-indigo-300 bg-indigo-50 text-indigo-700'
-                          : 'border-slate-200 bg-slate-50 text-slate-600 hover:border-indigo-200 hover:text-indigo-600'
+                          ? 'border-emerald-300 bg-emerald-50 text-emerald-800'
+                          : 'border-stone-200 bg-stone-50 text-slate-600 hover:border-emerald-200 hover:text-emerald-800'
                       }`}
                     >
                       {v.code}
@@ -484,7 +559,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition ${
                       formErrors.name
                         ? 'border-rose-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10'
-                        : 'border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
+                        : 'border-stone-200 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10'
                     }`}
                   />
                   {formErrors.name && (
@@ -507,7 +582,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     className={`w-full rounded-xl border px-3.5 py-2.5 text-sm outline-none transition ${
                       formErrors.phone
                         ? 'border-rose-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10'
-                        : 'border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
+                        : 'border-stone-200 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10'
                     }`}
                   />
                   {formErrors.phone && (
@@ -530,7 +605,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
                     className={`w-full resize-none rounded-xl border px-3.5 py-2.5 text-sm outline-none transition ${
                       formErrors.address
                         ? 'border-rose-300 focus:border-rose-500 focus:ring-4 focus:ring-rose-500/10'
-                        : 'border-slate-200 focus:border-indigo-500 focus:ring-4 focus:ring-indigo-500/10'
+                        : 'border-stone-200 focus:border-emerald-600 focus:ring-4 focus:ring-emerald-600/10'
                     }`}
                   />
                   {formErrors.address && (
@@ -544,7 +619,7 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
 
         {/* Footer Summary */}
         {!completedOrder && items.length > 0 && (
-          <div className="border-t border-slate-200 bg-slate-50/90 px-5 py-4">
+          <div className="border-t border-stone-200 bg-stone-50/90 px-5 py-4">
             <div className="space-y-1.5 text-sm">
               <div className="flex justify-between text-slate-600">
                 <span>Tạm tính</span>
@@ -552,15 +627,20 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               </div>
               <div className="flex justify-between text-slate-600">
                 <span>
-                  Giảm giá {appliedVoucher ? `(${appliedVoucher.code})` : ''}
+                  Giảm giá{' '}
+                  {appliedVoucher
+                    ? `(${appliedVoucher.code})`
+                    : matchedAmbassador
+                    ? `(Đối tác ${matchedAmbassador.code})`
+                    : ''}
                 </span>
-                <span className="font-semibold text-emerald-600">
+                <span className="font-semibold text-emerald-700">
                   -{formatVND(discountAmount)}
                 </span>
               </div>
-              <div className="flex justify-between border-t border-slate-200 pt-2 text-base font-extrabold text-slate-900">
+              <div className="flex justify-between border-t border-stone-200 pt-2 text-base font-extrabold text-slate-900">
                 <span>Tổng thanh toán</span>
-                <span className="text-indigo-600">{formatVND(finalTotal)}</span>
+                <span className="text-emerald-800">{formatVND(finalTotal)}</span>
               </div>
             </div>
 
@@ -568,9 +648,9 @@ export const CartDrawer: React.FC<CartDrawerProps> = ({
               type="submit"
               form="checkout-form"
               disabled={submitting}
-              className="mt-4 w-full rounded-xl bg-indigo-600 py-3 text-sm font-bold text-white shadow-lg shadow-indigo-600/20 transition hover:bg-indigo-700 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
+              className="mt-4 w-full rounded-xl bg-emerald-900 py-3 text-sm font-bold text-white shadow-lg shadow-emerald-900/20 transition hover:bg-emerald-800 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-60"
             >
-              {submitting ? 'Đang xử lý đơn hàng...' : 'Đặt hàng'}
+              {submitting ? 'Đang xử lý đơn hàng...' : 'Xác nhận Đặt hàng Sen'}
             </button>
           </div>
         )}

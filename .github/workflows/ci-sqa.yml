@@ -182,8 +182,9 @@ jobs:
 
       - name: Run API Smoke Checks
         run: |
-          curl -sf http://localhost:8080/api/products | grep -q "Oxford"
+          curl -sf http://localhost:8080/api/products | grep -q "Sen"
           curl -sf http://localhost:8080/api/vouchers | grep -q "UEH10"
+          curl -sf http://localhost:8080/api/ambassadors | grep -q "AMB-UEHGREEN"
           echo "Smoke checks passed!"
 
       - name: Run Postman Collection via Newman (Security / IDOR Audit)

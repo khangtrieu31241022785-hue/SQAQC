@@ -18,6 +18,8 @@ public record CreateOrderRequest(
 
         String voucherCode,
 
+        String ambassadorCode,
+
         @NotEmpty(message = "Giỏ hàng đang trống")
         @Valid
         List<OrderItemRequest> items

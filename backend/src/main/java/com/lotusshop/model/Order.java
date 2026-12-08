@@ -26,7 +26,8 @@ import java.util.List;
         indexes = {
                 @Index(name = "idx_orders_phone", columnList = "customer_phone"),
                 @Index(name = "idx_orders_status", columnList = "status"),
-                @Index(name = "idx_orders_created_at", columnList = "created_at")
+                @Index(name = "idx_orders_created_at", columnList = "created_at"),
+                @Index(name = "idx_orders_ambassador", columnList = "ambassador_code")
         }
 )
 public class Order {
@@ -62,6 +63,15 @@ public class Order {
 
     @Column(name = "final_total", nullable = false, precision = 15, scale = 2)
     private BigDecimal finalTotal;
+
+    @Column(name = "ambassador_code", length = 50)
+    private String ambassadorCode;
+
+    @Column(name = "ambassador_name", length = 255)
+    private String ambassadorName;
+
+    @Column(name = "commission_amount", nullable = false, precision = 15, scale = 2)
+    private BigDecimal commissionAmount = BigDecimal.ZERO;
 
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
@@ -198,5 +208,29 @@ public class Order {
 
     public void setItems(List<OrderItem> items) {
         this.items = items;
+    }
+
+    public String getAmbassadorCode() {
+        return ambassadorCode;
+    }
+
+    public void setAmbassadorCode(String ambassadorCode) {
+        this.ambassadorCode = ambassadorCode;
+    }
+
+    public String getAmbassadorName() {
+        return ambassadorName;
+    }
+
+    public void setAmbassadorName(String ambassadorName) {
+        this.ambassadorName = ambassadorName;
+    }
+
+    public BigDecimal getCommissionAmount() {
+        return commissionAmount;
+    }
+
+    public void setCommissionAmount(BigDecimal commissionAmount) {
+        this.commissionAmount = commissionAmount;
     }
 }

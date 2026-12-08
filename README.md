@@ -1,87 +1,93 @@
-# LOTUS STORE – Hệ thống Quản lý Bán hàng & Thương mại Trực tuyến (Release v1.0 Beta)
+# LOTUS SHOP (B2A2C) – Hệ sinh thái Thương mại Sản phẩm Sen & Thiên nhiên
 
-Ứng dụng web Full-Stack phục vụ bán hàng trực tuyến và thực hành kiểm thử phần mềm (**SQA & QC**), xây dựng với **Java Spring Boot**, **React TypeScript + Tailwind CSS**, và **MariaDB**.
+Ứng dụng Full-Stack thương mại hóa theo mô hình **B2A2C (Business → Ambassador → Customer)** lấy **Hoa Sen & Thiên nhiên** làm chủ đạo, kết nối từ nền tảng sản xuất & dịch vụ chế tác (**Business**) qua mạng lưới Đại sứ CLB Sinh viên UEH & KOC sống xanh (**Ambassador**) đến khách hàng cá nhân & tổ chức (**Customer**).
+
+Dự án được thiết kế theo **chiến lược 2 phiên bản** phục vụ bảo vệ học phần **Đảm bảo và Kiểm soát Chất lượng Phần mềm (SQA & QC – Nhóm 09 – UEH)** và thương mại hóa hoàn chỉnh:
+- **Nhánh `MinhTrieu` (Tag `v1.0-beta-sqa` — Release v1.0 Beta)**: Bản cài cắm lỗi có kiểm soát (*Fault-Seeded Build*) gồm **6 lỗi nghiệp vụ (`SQA-BUG-01..06`)** và **10 lỗ hổng phân quyền (`DEF-AC-001..010`)**, đi kèm trọn bộ hồ sơ kiểm thử & bảo vệ đồ án.
+- **Nhánh `v2.0-production` (Tag `v2.0.0` — Release v2.0 Production)**: Bản ứng dụng thương mại hoàn chỉnh sau khi tiếp nhận toàn bộ phản hồi từ QA/QC — đã khắc phục triệt để 16/16 lỗi, tích hợp **Spring Security 6 + JWT + RBAC 4 vai trò + Audit Logging**, đạt **100% Pass** toàn bộ kiểm thử hồi quy & bảo mật.
 
 ---
 
 ## 1. Kiến trúc & Công nghệ
 
-- **Backend (`backend/`)**: Java 21, Spring Boot 3.4.2 (`spring-boot-starter-web`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`), MariaDB JDBC Driver (`mariadb-java-client`), Maven Wrapper (`mvnw` / `mvnw.cmd`).
-- **Frontend (`frontend/`)**: React 18, TypeScript, Vite, Tailwind CSS v3, Lucide Icons (`lucide-react`), lưu giỏ hàng bền vững qua `localStorage` (`aura_store_cart_v1`).
-- **Database (`database/schema.sql`)**: MariaDB (`aura_store`) với 4 bảng `products`, `vouchers`, `orders`, `order_items`. Kèm nút **Reset Dữ liệu Mẫu** trên thanh điều hướng để khôi phục nhanh toàn bộ dữ liệu test.
+- **Backend (`backend/`)**: Java 21, Spring Boot 3.4.2 (`Web`, `Data JPA`, `Validation`, và `Spring Security 6 + JJWT 0.12.6` trên bản `v2.0`), MariaDB / H2 In-Memory, JUnit 5 + MockMvc.
+- **Frontend (`frontend/`)**: React 18, TypeScript, Vite 6, Tailwind CSS, Lucide Icons, giao diện 3 phân hệ **Khách hàng – Portal Đại sứ (B2A) – Quản trị (Business)**.
+- **Database (`database/schema.sql`)**: MariaDB (`aura_store`) gồm bảng `products`, `vouchers`, `ambassadors`, `orders`, `order_items`, `gift_set_requests` (và `users` trên bản `v2.0`).
+- **CI/CD (`.github/workflows/`)**: GitHub Actions tự động build, chạy JUnit 5, biên dịch TypeScript, quét tĩnh bảo mật (Static Security Audit) và thực thi Postman Collection bằng Newman CLI.
 
 ---
 
-## 2. Hướng dẫn Cài đặt & Chạy Hệ thống
+## 2. Trọn Bộ Hồ Sơ Bảo Vệ Đồ Án SQA & QC (`docs/`)
 
-### Bước 1: Chuẩn bị MariaDB
-1. Đảm bảo dịch vụ **MariaDB** đang chạy tại `localhost:3306`.
-2. Backend cấu hình tự động tạo database `aura_store` (`createDatabaseIfNotExist=true`) và tự seed dữ liệu mẫu khi khởi động nếu DB trống. Hoặc bạn có thể chạy thủ công file [`database/schema.sql`](database/schema.sql) trong MariaDB / HeidiSQL / DBeaver.
-3. Mặc định trong [`backend/src/main/resources/application.properties`](backend/src/main/resources/application.properties):
-   - `DB_URL=jdbc:mariadb://localhost:3306/aura_store?createDatabaseIfNotExist=true&useUnicode=true&characterEncoding=UTF-8`
-   - `DB_USERNAME=root`
-   - `DB_PASSWORD=` (trống)
-   Nếu tài khoản MariaDB của bạn có mật khẩu, hãy đặt biến môi trường trước khi chạy (hoặc sửa trực tiếp trong `application.properties`):
-   ```powershell
-   $env:DB_USERNAME="root"
-   $env:DB_PASSWORD="your_mariadb_password"
-   ```
+| STT | Tài liệu trong Repo | Nội dung cốt lõi |
+|---|---|---|
+| 1 | [`docs/sqa-defense/01_SRS_LotusShop_B2A2C_v1.0.md`](docs/sqa-defense/01_SRS_LotusShop_B2A2C_v1.0.md) | Đặc tả Yêu cầu Phần mềm chuẩn IEEE 830 (`REQ-01` → `REQ-18`), nghiệp vụ hoa hồng Đại sứ & dịch vụ Set Quà Sen B2A2C |
+| 2 | [`docs/sqa-defense/02_Test_Plan_RTM_and_Inspection.md`](docs/sqa-defense/02_Test_Plan_RTM_and_Inspection.md) | Test Plan v1.0, tiêu chí Entry/Exit, RACI 5 thành viên, Ma trận Truy vết RTM 100% & Master Test Suite |
+| 3 | [`docs/sqa-defense/03_ACM_and_Full_Defect_Catalog.md`](docs/sqa-defense/03_ACM_and_Full_Defect_Catalog.md) | Access Control Matrix 20 API Endpoints (4 vai trò) & Danh mục chi tiết 16 lỗi (`SQA-BUG-01..06` + `DEF-AC-001..010`) |
+| 4 | [`docs/sqa-defense/04_WhiteBox_CFG_and_Automation_Report.md`](docs/sqa-defense/04_WhiteBox_CFG_and_Automation_Report.md) | Đồ thị CFG & độ phức tạp McCabe $V(G)$ cho `lookupByPhone` & `getAmbassadorDashboard`, kết quả JUnit/Newman/CI |
+| 5 | [`docs/sqa-defense/05_Cam_Nang_Bao_Ve_Do_An_SQAQC_Nhom09.md`](docs/sqa-defense/05_Cam_Nang_Bao_Ve_Do_An_SQAQC_Nhom09.md) | **Cẩm nang Bảo vệ Đồ án**: Kịch bản thuyết trình 5 người, Live Demo `v1.0 ↔ v2.0` & **15 Câu hỏi Hội đồng + Đáp án** |
+| 6 | [`docs/MinhTrieu_SQA_Evidence.md`](docs/MinhTrieu_SQA_Evidence.md) | Hồ sơ minh chứng SQA cá nhân hoàn chỉnh của Nhóm trưởng Nguyễn Văn Minh Triều (`31241027455`) |
+| 7 | [`docs/Bao_cao_SQAQC_AuraShop_Nhom09.docx`](docs/Bao_cao_SQAQC_AuraShop_Nhom09.docx) | Báo cáo Word thực hành SQA/QC chuyên đề Phân quyền kèm đồ thị [`docs/cfg_lookupByPhone.png`](docs/cfg_lookupByPhone.png) |
+| 8 | [`docs/postman/LotusShop-AccessControl.postman_collection.json`](docs/postman/LotusShop-AccessControl.postman_collection.json) | Bộ kiểm thử tự động Postman/Newman kiểm tra IDOR, Fail-open Lookup & Hoa hồng B2A2C |
 
-### Bước 2: Chạy Backend (Spring Boot - Port 8080)
-Mở terminal tại thư mục `backend/`:
+---
 
-- **Chạy với MariaDB (mặc định):**
-  ```powershell
-  .\mvnw.cmd spring-boot:run
-  ```
-- **Chạy chế độ H2 in-memory tương thích MariaDB** (dùng nhanh nếu chưa muốn nhập cấu hình mật khẩu MariaDB):
-  ```powershell
-  .\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"
-  ```
-- **Chạy Integration Test tự động:**
-  ```powershell
-  .\mvnw.cmd test
-  ```
+## 3. Hướng dẫn Chạy Hệ thống & Chuyển đổi Phiên bản (`v1.0 Beta` ↔ `v2.0 Production`)
 
-### Bước 3: Chạy Frontend (React + TypeScript - Port 5173)
-Mở terminal tại thư mục `frontend/`:
+### Chạy Backend (Spring Boot – Cổng `8080`)
 ```powershell
+cd backend
+# Cách 1 (Khuyên dùng khi Demo / Test nhanh không cần cấu hình MariaDB):
+.\mvnw.cmd spring-boot:run "-Dspring-boot.run.profiles=h2"
+
+# Cách 2 (Chạy với MariaDB localhost:3306):
+.\mvnw.cmd spring-boot:run
+
+# Chạy toàn bộ Automated Integration & Security Tests:
+.\mvnw.cmd test
+```
+
+### Chạy Frontend (React + TypeScript – Cổng `5173`)
+```powershell
+cd frontend
 npm install
 npm run dev
 ```
-Sau đó mở trình duyệt tại: `http://localhost:5173` (Vite tự động proxy toàn bộ API `/api/*` sang `http://localhost:8080`).
+Truy cập ứng dụng tại: `http://localhost:5173`.
+
+### Chuyển đổi giữa Bản Kiểm thử (`v1.0 Beta`) và Bản Hoàn chỉnh (`v2.0 Production`)
+```powershell
+# Bản cài cắm lỗi phục vụ demo phát hiện lỗi SQA/QC:
+git checkout MinhTrieu
+
+# Bản thương mại hoàn chỉnh đã vá 100% lỗi + tích hợp JWT/RBAC B2A2C:
+git checkout v2.0-production
+```
 
 ---
 
-## 3. Dữ liệu Khởi tạo Mẫu (Seed Data)
+## 4. Dữ liệu Khởi tạo Mẫu B2A2C (Seed Data)
 
-### Sản phẩm mẫu (8 sản phẩm)
-Gồm 3 danh mục (`Áo`, `Quần`, `Phụ kiện`) với các giá trị biên tồn kho để kiểm thử:
-- `Quần Jeans Selvedge Indigo`: **Tồn kho = 1** (kiểm thử biên đặt vượt quá tồn kho).
-- `Tai Nghe Chụp Tai Aura Studio ANC`: **Tồn kho = 0** (hiển thị badge **Hết hàng**, khóa nút thêm vào giỏ).
-- `Áo Sơ Mi Oxford Slim Fit`: **Tồn kho = 3** (hiển thị cảnh báo sắp hết hàng `< 5` trên Dashboard Admin).
-
-### Mã giảm giá (2 voucher)
-| Mã | Mô tả nghiệp vụ chuẩn |
-| --- | --- |
-| `UEH10` | Giảm **10%** tổng đơn, **tối đa 50.000đ**, áp dụng cho đơn từ **200.000đ** trở lên |
-| `FREESHIP` | Giảm trực tiếp **30.000đ** |
-
-### Đơn hàng mẫu (4 đơn hàng ở 4 trạng thái)
-| Mã đơn | Khách hàng | SĐT | Trạng thái | Tổng thanh toán |
-| --- | --- | --- | --- | --- |
-| `ORD-1001` | Nguyễn Minh Anh | `0901234567` | Hoàn thành | `2.710.000 ₫` |
-| `ORD-1002` | Trần Gia Huy | `0912345678` | Đang giao hàng | `1.220.000 ₫` |
-| `ORD-1003` | Phạm Quốc Bảo | `0938112233` | Chờ xác nhận | `1.760.000 ₫` |
-| `ORD-1004` | Lê Thảo Vy | `0987654321` | Đã hủy | `290.000 ₫` |
+- **8 Sản phẩm Sen & Thiên nhiên** chia 3 danh mục (`Trà & Dưỡng sinh`, `Chăm sóc & Hương trị liệu`, `Thiết kế & Quà tặng Sen`) với 3 điểm biên tồn kho:
+  - *Nến Thơm Sáp Đậu Nành Bạch Liên & Gỗ Đàn Hương*: **`stock = 1`** (kiểm thử biên đặt vượt kho).
+  - *Bộ Khuếch Tán Hương Sen & Đá Thạch Anh Tự Nhiên*: **`stock = 0`** (hiển thị **Hết hàng**, khóa thêm giỏ).
+  - *Hạt Sen Sấy Mộc & Mật Ong Hoa Rừng*: **`stock = 3`** (kích hoạt cảnh báo sắp hết hàng `< 5`).
+- **3 Đại sứ Thương hiệu B2A2C**:
+  - `AMB-UEHGREEN` – *CLB Môi Trường Xanh UEH* (Hoa hồng `12%`, ưu đãi khách mua `-5%`, SĐT `0905556666`)
+  - `AMB-LOTUSLIFE` – *KOC Thảo Liên – Sống Thuần Tự Nhiên* (Hoa hồng `15%`, ưu đãi khách mua `-5%`, SĐT `0918889999`)
+  - `AMB-SENVIET` – *Trần Minh Khoa – Đại Sứ Quà Tặng Doanh Nghiệp* (Hoa hồng `10%`, ưu đãi khách mua `-5%`, SĐT `0934445555`)
+- **2 Voucher**: `UEH10` (giảm 10% tối đa `50.000đ` cho đơn từ `200.000đ`) & `FREESHIP` (giảm `30.000đ`).
+- **4 Đơn hàng mẫu** (`ORD-1001` Hoàn thành, `ORD-1002` Đang giao, `ORD-1003` Chờ xác nhận, `ORD-1004` Đã hủy) & **2 Dự án Set Quà Sen** (`GIFT-2001`, `GIFT-2002`).
 
 ---
 
-## 4. Danh sách 4 Lỗi Nghiệp vụ Cố ý (Release v1.0 Beta — Dành cho Thực hành SQA/QC)
+## 5. Tóm tắt 6 Lỗi Nghiệp vụ Cài cắm trên Bản `v1.0 Beta` (Đã vá sạch ở `v2.0`)
 
-| Mã lỗi | Phân hệ | Mô tả lỗi cố ý | Cách tái hiện (Steps to Reproduce) |
-| --- | --- | --- | --- |
-| **SQA-BUG-01** | Admin — Thêm sản phẩm | Form Tạo sản phẩm mới cho phép lưu `Giá bán = 0` hoặc **số âm** mà không báo lỗi validation. | Chuyển sang **Quản trị & Bán hàng** → **Sản phẩm & Kho** → **+ Thêm sản phẩm mới** → nhập Giá bán `0` hoặc `-50000` → bấm **Lưu sản phẩm**. |
-| **SQA-BUG-02** | Khách hàng — Voucher `UEH10` | Khi tổng tiền đơn hàng **> 500.000đ**, mã `UEH10` trừ thẳng 10% tổng đơn thay vì giới hạn mức giảm tối đa `50.000đ`. | Thêm sản phẩm vào giỏ sao cho Tạm tính > 500.000đ (VD: `1.000.000đ`) → nhập mã `UEH10` → hệ thống giảm `100.000đ` thay vì `50.000đ`. |
-| **SQA-BUG-03** | Khách hàng — Hủy đơn hàng | Khi khách hàng hủy đơn đang ở trạng thái **Chờ xác nhận**, trạng thái chuyển thành **Đã hủy** nhưng tồn kho sản phẩm **không được cộng hoàn lại**. | Đặt 1 đơn hàng mới (hoặc tra cứu SĐT `0938112233` đơn `ORD-1003`), ghi nhận tồn kho trước/sau khi khách bấm **Hủy đơn hàng** → tồn kho không tăng lại. *(Lưu ý: Admin hủy đơn vẫn hoàn kho bình thường).* |
-| **SQA-BUG-04** | Khách hàng — Tra cứu đơn hàng | Để trống ô SĐT hoặc nhập ký tự đặc biệt (VD: `@#$%`, dấu cách) rồi bấm **Tìm kiếm** sẽ hiển thị **toàn bộ đơn hàng của tất cả khách hàng khác** thay vì báo lỗi. | Vào tab **Tra cứu đơn hàng** → để trống SĐT hoặc nhập `@@@` → bấm **Tìm kiếm** → toàn bộ đơn hàng của mọi khách hàng bị lộ ra. |
+| Mã lỗi | Phân hệ | Mô tả lỗi cố ý ở `v1.0 Beta` | Cách tái hiện nhanh trên Giao diện |
+|---|---|---|---|
+| **`SQA-BUG-01`** | Admin – Tạo sản phẩm | Cho phép lưu sản phẩm mới với `Giá bán = 0` hoặc **số âm** (`-50.000đ`). | **Quản trị** → **Sản phẩm Sen & Kho** → **+ Thêm sản phẩm mới** → nhập giá `0` hoặc `-50000`. |
+| **`SQA-BUG-02`** | Khách hàng – Voucher `UEH10` | Đơn hàng `> 500.000đ` áp mã `UEH10` bị trừ thẳng 10% không khóa trần `50.000đ`. | Thêm *Set Quà Lụa Tơ Sen VIP* (`2.450.000đ`) → nhập `UEH10` → giảm `245.000đ` thay vì `50.000đ`. |
+| **`SQA-BUG-03`** | Khách hàng – Hủy đơn | Khách hủy đơn `PENDING` không cộng hoàn lại số lượng tồn kho sản phẩm. | Tra cứu SĐT `0938112233` (`ORD-1003`) → bấm **Hủy đơn hàng** → tồn kho không tăng lại. |
+| **`SQA-BUG-04`** | Khách hàng – Tra cứu đơn | Để trống SĐT hoặc nhập ký tự đặc biệt (`@@@`) làm lộ toàn bộ đơn hàng của mọi khách khác. | **Khách hàng** → **Tra cứu đơn hàng** → nhập `@@@` → bấm **Tìm kiếm**. |
+| **`SQA-BUG-05`** | Đại sứ – Hoa hồng B2A2C | Tính hoa hồng thực nhận trên tổng `subtotal` trước giảm giá và cộng luôn cả đơn `PENDING` & `CANCELLED`. | **Đại sứ (B2A)** → chọn `AMB-UEHGREEN` → Hoa hồng báo `578.400đ` thay vì đúng `325.200đ`. |
+| **`SQA-BUG-06`** | B2A2C – Self-Referral & Set Quà | Cho phép Đại sứ tự dùng SĐT cá nhân đặt đơn gắn mã của mình để trục lợi kép; phiếu Set Quà nhận số lượng âm/`<5`. | Đặt hàng với SĐT `0905556666` + mã `AMB-UEHGREEN`; hoặc gửi phiếu **Set Quà** với số lượng `-5`. |

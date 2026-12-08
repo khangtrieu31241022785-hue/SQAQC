@@ -1,6 +1,11 @@
 import {
+  Ambassador,
+  AmbassadorDashboard,
+  CreateGiftSetRequestPayload,
   CreateOrderPayload,
   DashboardSummary,
+  GiftRequestStatus,
+  GiftSetRequest,
   Order,
   OrderStatus,
   Product,
@@ -97,6 +102,32 @@ export const api = {
     return request<VoucherValidateResponse>('/vouchers/validate', {
       method: 'POST',
       body: JSON.stringify({ code, subtotal }),
+    });
+  },
+
+  getAmbassadors(): Promise<Ambassador[]> {
+    return request<Ambassador[]>('/ambassadors');
+  },
+
+  getAmbassadorDashboard(code: string): Promise<AmbassadorDashboard> {
+    return request<AmbassadorDashboard>(`/ambassadors/${encodeURIComponent(code)}/dashboard`);
+  },
+
+  getGiftRequests(): Promise<GiftSetRequest[]> {
+    return request<GiftSetRequest[]>('/gift-requests');
+  },
+
+  createGiftRequest(payload: CreateGiftSetRequestPayload): Promise<GiftSetRequest> {
+    return request<GiftSetRequest>('/gift-requests', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  updateGiftRequestStatus(id: number, status: GiftRequestStatus): Promise<GiftSetRequest> {
+    return request<GiftSetRequest>(`/gift-requests/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ status }),
     });
   },
 
