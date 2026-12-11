@@ -27,10 +27,11 @@ import java.math.BigDecimal;
 import java.math.RoundingMode;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.UUID;
 
 @Component
 public class DataSeeder implements CommandLineRunner {
+
+    public static final String DEMO_PASSWORD = "Lotus@2026";
 
     private final ProductRepository productRepository;
     private final VoucherRepository voucherRepository;
@@ -171,8 +172,7 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedUsers() {
-        String demoPassword = UUID.randomUUID().toString();
-        String defaultHash = passwordEncoder.encode(demoPassword);
+        String defaultHash = passwordEncoder.encode(DEMO_PASSWORD);
         appUserRepository.saveAll(List.of(
                 new AppUser("admin", defaultHash, "Quản trị viên LotusShop", UserRole.ADMIN, "0900000001", null),
                 new AppUser("uehgreen", defaultHash, "CLB Môi Trường Xanh UEH", UserRole.AMBASSADOR, "0905556666", "AMB-UEHGREEN"),
