@@ -3,7 +3,7 @@
 Ứng dụng Full-Stack thương mại hóa theo mô hình **B2A2C (Business → Ambassador → Customer)** lấy **Hoa Sen & Thiên nhiên** làm chủ đạo, kết nối từ nền tảng sản xuất & dịch vụ chế tác (**Business**) qua mạng lưới Đại sứ CLB Sinh viên UEH & KOC sống xanh (**Ambassador**) đến khách hàng cá nhân & tổ chức (**Customer**).
 
 Dự án được thiết kế theo **chiến lược 2 phiên bản** phục vụ bảo vệ học phần **Đảm bảo và Kiểm soát Chất lượng Phần mềm (SQA & QC – Nhóm 09 – UEH)** và thương mại hóa hoàn chỉnh:
-- **Nhánh `MinhTrieu` (Tag `v1.0-beta-sqa` — Release v1.0 Beta)**: Bản cài cắm lỗi có kiểm soát (*Fault-Seeded Build*) gồm **6 lỗi nghiệp vụ (`SQA-BUG-01..06`)** và **10 lỗ hổng phân quyền (`DEF-AC-001..010`)**, đi kèm trọn bộ hồ sơ kiểm thử & bảo vệ đồ án.
+- **Nhánh `MinhTrieu` (Tag `v1.0-beta-sqa` — Release v1.0 Beta)**: Bản  lỗi có kiểm soát (*Fault-Seeded Build*) gồm **6 lỗi nghiệp vụ (`SQA-BUG-01..06`)** và **10 lỗ hổng phân quyền (`DEF-AC-001..010`)**, đi kèm trọn bộ hồ sơ kiểm thử & bảo vệ đồ án.
 - **Nhánh `v2.0-production` (Tag `v2.0.0` — Release v2.0 Production)**: Bản ứng dụng thương mại hoàn chỉnh sau khi tiếp nhận toàn bộ phản hồi từ QA/QC — đã khắc phục triệt để 16/16 lỗi, tích hợp **Spring Security 6 + JWT + RBAC 4 vai trò + Audit Logging**, đạt **100% Pass** toàn bộ kiểm thử hồi quy & bảo mật.
 
 ---
@@ -57,7 +57,7 @@ Truy cập ứng dụng tại: `http://localhost:5173`.
 
 ### Chuyển đổi giữa Bản Kiểm thử (`v1.0 Beta`) và Bản Hoàn chỉnh (`v2.0 Production`)
 ```powershell
-# Bản cài cắm lỗi phục vụ demo phát hiện lỗi SQA/QC:
+# Bản lỗi phục vụ demo phát hiện lỗi SQA/QC:
 git checkout MinhTrieu
 
 # Bản thương mại hoàn chỉnh đã vá 100% lỗi + tích hợp JWT/RBAC B2A2C:
@@ -81,9 +81,9 @@ git checkout v2.0-production
 
 ---
 
-## 5. Tóm tắt 6 Lỗi Nghiệp vụ Cài cắm trên Bản `v1.0 Beta` (Đã vá sạch ở `v2.0`)
+## 5. Tóm tắt 6 Lỗi Nghiệp vụ  trên Bản `v1.0 Beta` (Đã vá sạch ở `v2.0`)
 
-| Mã lỗi | Phân hệ | Mô tả lỗi cố ý ở `v1.0 Beta` | Cách tái hiện nhanh trên Giao diện |
+| Mã lỗi | Phân hệ | Mô tả lỗi  ở `v1.0 Beta` | Cách tái hiện nhanh trên Giao diện |
 |---|---|---|---|
 | **`SQA-BUG-01`** | Admin – Tạo sản phẩm | Cho phép lưu sản phẩm mới với `Giá bán = 0` hoặc **số âm** (`-50.000đ`). | **Quản trị** → **Sản phẩm Sen & Kho** → **+ Thêm sản phẩm mới** → nhập giá `0` hoặc `-50000`. |
 | **`SQA-BUG-02`** | Khách hàng – Voucher `UEH10` | Đơn hàng `> 500.000đ` áp mã `UEH10` bị trừ thẳng 10% không khóa trần `50.000đ`. | Thêm *Set Quà Lụa Tơ Sen VIP* (`2.450.000đ`) → nhập `UEH10` → giảm `245.000đ` thay vì `50.000đ`. |

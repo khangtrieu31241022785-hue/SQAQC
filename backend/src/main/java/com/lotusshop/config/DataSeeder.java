@@ -2,6 +2,7 @@ package com.lotusshop.config;
 
 import com.lotusshop.dto.SeedResetResponse;
 import com.lotusshop.model.Ambassador;
+import com.lotusshop.model.AppUser;
 import com.lotusshop.model.DiscountType;
 import com.lotusshop.model.GiftRequestStatus;
 import com.lotusshop.model.GiftSetRequest;
@@ -9,13 +10,16 @@ import com.lotusshop.model.Order;
 import com.lotusshop.model.OrderItem;
 import com.lotusshop.model.OrderStatus;
 import com.lotusshop.model.Product;
+import com.lotusshop.model.UserRole;
 import com.lotusshop.model.Voucher;
 import com.lotusshop.repository.AmbassadorRepository;
+import com.lotusshop.repository.AppUserRepository;
 import com.lotusshop.repository.GiftSetRequestRepository;
 import com.lotusshop.repository.OrderRepository;
 import com.lotusshop.repository.ProductRepository;
 import com.lotusshop.repository.VoucherRepository;
 import org.springframework.boot.CommandLineRunner;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -32,19 +36,25 @@ public class DataSeeder implements CommandLineRunner {
     private final OrderRepository orderRepository;
     private final AmbassadorRepository ambassadorRepository;
     private final GiftSetRequestRepository giftSetRequestRepository;
+    private final AppUserRepository appUserRepository;
+    private final PasswordEncoder passwordEncoder;
 
     public DataSeeder(
             ProductRepository productRepository,
             VoucherRepository voucherRepository,
             OrderRepository orderRepository,
             AmbassadorRepository ambassadorRepository,
-            GiftSetRequestRepository giftSetRequestRepository
+            GiftSetRequestRepository giftSetRequestRepository,
+            AppUserRepository appUserRepository,
+            PasswordEncoder passwordEncoder
     ) {
         this.productRepository = productRepository;
         this.voucherRepository = voucherRepository;
         this.orderRepository = orderRepository;
         this.ambassadorRepository = ambassadorRepository;
         this.giftSetRequestRepository = giftSetRequestRepository;
+        this.appUserRepository = appUserRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Override
@@ -52,8 +62,14 @@ public class DataSeeder implements CommandLineRunner {
     public void run(String... args) {
         if (productRepository.count() == 0 && voucherRepository.count() == 0 && orderRepository.count() == 0) {
             seedInitialData();
-        } else if (ambassadorRepository.count() == 0) {
-            seedAmbassadorsAndGiftRequests();
+        } else {
+            if (ambassadorRepository.count() == 0) {
+                seedAmbassadors();
+                seedGiftRequests(LocalDateTime.now());
+            }
+            if (appUserRepository.count() == 0) {
+                seedUsers();
+            }
         }
     }
 
@@ -64,18 +80,20 @@ public class DataSeeder implements CommandLineRunner {
         ambassadorRepository.deleteAll();
         productRepository.deleteAll();
         voucherRepository.deleteAll();
+        appUserRepository.deleteAll();
 
         giftSetRequestRepository.flush();
         orderRepository.flush();
         ambassadorRepository.flush();
         productRepository.flush();
         voucherRepository.flush();
+        appUserRepository.flush();
 
         seedInitialData();
 
         return new SeedResetResponse(
                 true,
-                "Đã khôi phục dữ liệu mẫu LotusShop B2A2C (8 sản phẩm Sen, 2 voucher, 3 Đại sứ, 4 đơn hàng, 2 yêu cầu set quà)",
+                "Đã khôi phục dữ liệu chuẩn LotusShop v2.0 (8 sản phẩm Sen, 2 voucher, 3 Đại sứ, 4 đơn hàng, 2 dự án set quà, 6 tài khoản)",
                 productRepository.count(),
                 voucherRepository.count(),
                 orderRepository.count(),
@@ -85,6 +103,8 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private void seedInitialData() {
+        seedUsers();
+
         voucherRepository.saveAll(List.of(
                 new Voucher("UEH10", DiscountType.PERCENT, new BigDecimal("10"), new BigDecimal("50000"),
                         new BigDecimal("200000"), "Ưu đãi sinh viên & cộng đồng UEH: Giảm 10% tối đa 50.000đ cho đơn từ 200.000đ", true),
@@ -125,22 +145,22 @@ public class DataSeeder implements CommandLineRunner {
 
         LocalDateTime now = LocalDateTime.now();
 
-        Order o1 = buildOrder("ORD-1001", "Nguyễn Minh Anh", "0901234567",
+        Order o1 = buildOrder("ORD-1001", "Nguyễn Minh Anh", "0901234567", "minhanh",
                 "279 Nguyễn Tri Phương, P.5, Q.10, TP.HCM", OrderStatus.COMPLETED,
                 "FREESHIP", "30000", uehGreen, now.minusDays(3), now.minusDays(2),
                 List.of(toItem(products.get(6), 1), toItem(products.get(1), 1)));
 
-        Order o2 = buildOrder("ORD-1002", "Trần Gia Huy", "0912345678",
+        Order o2 = buildOrder("ORD-1002", "Trần Gia Huy", "0912345678", null,
                 "59C Nguyễn Đình Chiểu, Q.3, TP.HCM", OrderStatus.SHIPPING,
                 "UEH10", "50000", lotusLife, now.minusDays(2), now.minusDays(1),
                 List.of(toItem(products.get(0), 1), toItem(products.get(3), 1)));
 
-        Order o3 = buildOrder("ORD-1003", "Phạm Quốc Bảo", "0938112233",
+        Order o3 = buildOrder("ORD-1003", "Phạm Quốc Bảo", "0938112233", "quocbao",
                 "208 Nguyễn Hữu Cảnh, Q. Bình Thạnh, TP.HCM", OrderStatus.PENDING,
                 "FREESHIP", "30000", uehGreen, now.minusHours(2), now.minusHours(2),
                 List.of(toItem(products.get(2), 2), toItem(products.get(7), 1)));
 
-        Order o4 = buildOrder("ORD-1004", "Lê Thảo Vy", "0987654321",
+        Order o4 = buildOrder("ORD-1004", "Lê Thảo Vy", "0987654321", null,
                 "1A Hoàng Diệu, Q. Phú Nhuận, TP.HCM", OrderStatus.CANCELLED,
                 null, "0", uehGreen, now.minusDays(1), now.minusDays(1),
                 List.of(toItem(products.get(1), 1)));
@@ -149,9 +169,16 @@ public class DataSeeder implements CommandLineRunner {
         seedGiftRequests(now);
     }
 
-    private void seedAmbassadorsAndGiftRequests() {
-        seedAmbassadors();
-        seedGiftRequests(LocalDateTime.now());
+    private void seedUsers() {
+        String defaultHash = passwordEncoder.encode("Lotus@2026");
+        appUserRepository.saveAll(List.of(
+                new AppUser("admin", defaultHash, "Quản trị viên LotusShop", UserRole.ADMIN, "0900000001", null),
+                new AppUser("uehgreen", defaultHash, "CLB Môi Trường Xanh UEH", UserRole.AMBASSADOR, "0905556666", "AMB-UEHGREEN"),
+                new AppUser("thaolien", defaultHash, "KOC Thảo Liên – Sống Thuần Tự Nhiên", UserRole.AMBASSADOR, "0918889999", "AMB-LOTUSLIFE"),
+                new AppUser("minhkhoa", defaultHash, "Trần Minh Khoa – Đại Sứ Quà Tặng", UserRole.AMBASSADOR, "0934445555", "AMB-SENVIET"),
+                new AppUser("minhanh", defaultHash, "Nguyễn Minh Anh", UserRole.CUSTOMER, "0901234567", null),
+                new AppUser("quocbao", defaultHash, "Phạm Quốc Bảo", UserRole.CUSTOMER, "0938112233", null)
+        ));
     }
 
     private List<Ambassador> seedAmbassadors() {
@@ -252,7 +279,7 @@ public class DataSeeder implements CommandLineRunner {
     }
 
     private Order buildOrder(
-            String orderCode, String customerName, String phone, String address,
+            String orderCode, String customerName, String phone, String ownerUsername, String address,
             OrderStatus status, String voucherCode, String discountAmount, Ambassador ambassador,
             LocalDateTime createdAt, LocalDateTime updatedAt, List<OrderItem> items
     ) {
@@ -260,24 +287,31 @@ public class DataSeeder implements CommandLineRunner {
                 .map(OrderItem::getLineTotal)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
         BigDecimal discount = new BigDecimal(discountAmount);
+        BigDecimal finalTotal = subtotal.subtract(discount).max(BigDecimal.ZERO);
 
         Order order = new Order();
         order.setOrderCode(orderCode);
         order.setCustomerName(customerName);
         order.setCustomerPhone(phone);
+        order.setOwnerUsername(ownerUsername);
         order.setCustomerAddress(address);
         order.setStatus(status);
         order.setSubtotal(subtotal);
         order.setVoucherCode(voucherCode);
         order.setDiscountAmount(discount);
-        order.setFinalTotal(subtotal.subtract(discount).max(BigDecimal.ZERO));
+        order.setFinalTotal(finalTotal);
         if (ambassador != null) {
             order.setAmbassadorCode(ambassador.getCode());
             order.setAmbassadorName(ambassador.getName());
-            order.setCommissionAmount(
-                    subtotal.multiply(ambassador.getCommissionRate())
-                            .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
-            );
+            // [FIX SQA-BUG-05] CANCELLED orders earn 0 commission; active/completed orders compute on finalTotal
+            if (status == OrderStatus.CANCELLED) {
+                order.setCommissionAmount(BigDecimal.ZERO);
+            } else {
+                order.setCommissionAmount(
+                        finalTotal.multiply(ambassador.getCommissionRate())
+                                .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP)
+                );
+            }
         }
         order.setCreatedAt(createdAt);
         order.setUpdatedAt(updatedAt);

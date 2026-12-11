@@ -1,107 +1,479 @@
-import React from 'react';
-import { ClipboardList, Gift, LayoutDashboard, Package } from 'lucide-react';
-import { AdminTab, DashboardSummary, GiftSetRequest, Order, Product } from '../../types';
+import React, { useEffect, useRef, useState } from 'react';
+import {
+  ChevronDown,
+  LogOut,
+  Menu,
+  RefreshCw,
+  RotateCcw,
+  ServerCrash,
+  ShieldCheck,
+  X,
+} from 'lucide-react';
+import {
+  AdminAmbassador,
+  AdminTab,
+  AdminUser,
+  AuthUser,
+  DashboardSummary,
+  GiftSetRequest,
+  Order,
+  Product,
+} from '../../types';
+import { LotusLogo } from '../LotusLogo';
+import { AmbassadorManagement } from './AmbassadorManagement';
 import { DashboardOverview } from './DashboardOverview';
 import { GiftRequestManagement } from './GiftRequestManagement';
 import { OrderManagement } from './OrderManagement';
 import { ProductManagement } from './ProductManagement';
+import { UserManagement } from './UserManagement';
 
 interface AdminViewProps {
   activeTab: AdminTab;
   onTabChange: (tab: AdminTab) => void;
+  currentUser: AuthUser;
+  onLogout: () => void;
+  onRequestReset: () => void;
+  isResetting: boolean;
+  backendError: string | null;
   summary: DashboardSummary | null;
   products: Product[];
   orders: Order[];
+  ambassadors: AdminAmbassador[];
+  users: AdminUser[];
   giftRequests: GiftSetRequest[];
   loading: boolean;
   onDataChanged: () => Promise<void> | void;
-  notify: (type: 'success' | 'error' | 'warning' | 'info', title: string, description?: string) => void;
+  notify: (
+    type: 'success' | 'error' | 'warning' | 'info',
+    title: string,
+    description?: string
+  ) => void;
+}
+
+interface AdminNavItem {
+  id: AdminTab;
+  label: string;
+  pageTitle: string;
+  pageSubtitle: string;
+  badge?: number;
 }
 
 export const AdminView: React.FC<AdminViewProps> = ({
   activeTab,
   onTabChange,
+  currentUser,
+  onLogout,
+  onRequestReset,
+  isResetting,
+  backendError,
   summary,
   products,
   orders,
+  ambassadors,
+  users,
   giftRequests,
   loading,
   onDataChanged,
   notify,
 }) => {
-  const tabs: { id: AdminTab; label: string; icon: React.FC<{ className?: string }> }[] = [
-    { id: 'dashboard', label: 'Tổng quan', icon: LayoutDashboard },
-    { id: 'products', label: 'Sản phẩm Sen & Kho', icon: Package },
-    { id: 'orders', label: `Đơn hàng (${orders.length})`, icon: ClipboardList },
-    { id: 'gift-requests', label: `Dự án Set Quà (${giftRequests.length})`, icon: Gift },
+  const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const [profileOpen, setProfileOpen] = useState(false);
+  const [refreshing, setRefreshing] = useState(false);
+  const profileRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    if (!profileOpen) return;
+    const handleClickOutside = (e: MouseEvent) => {
+      if (profileRef.current && !profileRef.current.contains(e.target as Node)) {
+        setProfileOpen(false);
+      }
+    };
+    const handleEsc = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') setProfileOpen(false);
+    };
+    document.addEventListener('mousedown', handleClickOutside);
+    document.addEventListener('keydown', handleEsc);
+    return () => {
+      document.removeEventListener('mousedown', handleClickOutside);
+      document.removeEventListener('keydown', handleEsc);
+    };
+  }, [profileOpen]);
+
+  const navItems: AdminNavItem[] = [
+    {
+      id: 'dashboard',
+      label: 'Tổng quan',
+      pageTitle: 'Tổng quan',
+      pageSubtitle: 'Theo dõi chỉ số doanh thu, đơn hàng, sản phẩm và đối tác B2A2C',
+    },
+    {
+      id: 'products',
+      label: 'Sản phẩm',
+      pageTitle: 'Quản lý Sản phẩm',
+      pageSubtitle: 'Danh mục sản phẩm Sen, giá bán và tồn kho thời gian thực',
+      badge: products.length,
+    },
+    {
+      id: 'orders',
+      label: 'Đơn hàng',
+      pageTitle: 'Quản lý Đơn hàng',
+      pageSubtitle: 'Xem chi tiết đơn hàng, thông tin Đại sứ và điều phối trạng thái',
+      badge: orders.length,
+    },
+    {
+      id: 'ambassadors',
+      label: 'Đại sứ & Hoa hồng',
+      pageTitle: 'Đại sứ & Hoa hồng',
+      pageSubtitle: 'Quản lý doanh số B2A2C, tỷ lệ hoa hồng và trạng thái hoạt động',
+      badge: ambassadors.length,
+    },
+    {
+      id: 'users',
+      label: 'Người dùng',
+      pageTitle: 'Quản lý Người dùng',
+      pageSubtitle: 'Danh sách tài khoản theo vai trò, phân quyền và khóa/mở khóa',
+      badge: users.length,
+    },
+    {
+      id: 'gift-requests',
+      label: 'Dự án Set Quà',
+      pageTitle: 'Dự án Set Quà B2A',
+      pageSubtitle: 'Yêu cầu thiết kế hộp quà doanh nghiệp, CLB & báo giá dịch vụ',
+      badge: giftRequests.length,
+    },
   ];
 
+  const activeNav = navItems.find((item) => item.id === activeTab) ?? navItems[0];
+
+  const handleManualRefresh = async () => {
+    setRefreshing(true);
+    try {
+      await onDataChanged();
+    } finally {
+      setRefreshing(false);
+    }
+  };
+
   return (
-    <div className="space-y-6">
-      {/* Admin Sub-nav */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-stone-200 pb-3">
-        <div className="flex flex-wrap items-center gap-2">
-          {tabs.map((tab) => {
-            const Icon = tab.icon;
-            const active = activeTab === tab.id;
-            return (
+    <div className="flex min-h-screen w-full flex-col bg-[#F8FAFC] text-[#111827]">
+      {/* ==================== SINGLE-ROW HORIZONTAL TOP NAVBAR (MATCHING HOMEPAGE) ==================== */}
+      <header className="sticky top-0 z-40 border-b border-gray-200 bg-white/95 backdrop-blur-md">
+        <div className="mx-auto max-w-7xl px-4 sm:px-6">
+          <nav
+            className="flex h-16 flex-nowrap items-center justify-between gap-2 whitespace-nowrap xl:gap-4"
+            aria-label="Điều hướng Quản trị LotusShop"
+          >
+            {/* Left: Unified lotus Brand Logo */}
+            <div className="flex shrink-0 items-center">
               <button
-                key={tab.id}
                 type="button"
-                onClick={() => onTabChange(tab.id)}
-                className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
-                  active
-                    ? 'bg-emerald-950 text-white shadow-sm'
-                    : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:text-slate-900'
-                }`}
+                onClick={() => {
+                  onTabChange('dashboard');
+                  setMobileMenuOpen(false);
+                }}
+                className="brand-logo inline-flex shrink-0 items-center transition hover:opacity-80"
+                aria-label="Trang Tổng quan Quản trị lotus"
               >
-                <Icon className="h-4 w-4" />
-                <span>{tab.label}</span>
+                <LotusLogo size="md" />
               </button>
-            );
-          })}
+            </div>
+
+            {/* Center: Single-Row Horizontal Admin Navigation Tabs */}
+            <div className="hidden min-w-0 flex-nowrap items-center justify-center lg:flex">
+              <div
+                className="flex flex-nowrap items-center gap-0.5 rounded-[13px] bg-[#F5F5F7] p-1 whitespace-nowrap"
+                role="tablist"
+                aria-label="Các phân hệ Quản trị"
+              >
+                {navItems.map((item) => {
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      role="tab"
+                      aria-selected={isActive}
+                      onClick={() => onTabChange(item.id)}
+                      className={`inline-flex shrink-0 items-center gap-1.5 rounded-[9px] px-2.5 py-1.5 text-[13px] whitespace-nowrap transition xl:px-3 xl:text-[13.5px] ${
+                        isActive
+                          ? 'bg-[#F5F3FF] font-semibold text-[#7C3AED] shadow-[0_1px_4px_rgba(124,58,237,0.12)] ring-1 ring-[#EDE9FE]'
+                          : 'font-normal text-[#374151] hover:bg-white hover:text-[#7C3AED]'
+                      }`}
+                    >
+                      <span>{item.label}</span>
+                      {typeof item.badge === 'number' && (
+                        <span
+                          className={`inline-flex h-[18px] min-w-[18px] items-center justify-center rounded-full px-1.5 text-[10.5px] font-semibold leading-none ${
+                            isActive
+                              ? 'bg-[#EDE9FE] text-[#6D28D9]'
+                              : 'bg-white/90 text-[#6B7280]'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+
+            {/* Right: Compact Refresh Icon + Admin Account Dropdown + Mobile Menu Toggle */}
+            <div className="flex shrink-0 flex-nowrap items-center gap-2 whitespace-nowrap">
+              <button
+                type="button"
+                onClick={() => void handleManualRefresh()}
+                disabled={refreshing}
+                title="Làm mới dữ liệu từ máy chủ"
+                aria-label="Làm mới dữ liệu"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-[#374151] transition hover:border-[#7C3AED] hover:bg-[#F5F3FF] hover:text-[#7C3AED] disabled:opacity-60"
+              >
+                <RefreshCw className={`h-4 w-4 ${refreshing ? 'animate-spin' : ''}`} />
+              </button>
+
+              {/* Admin Profile Dropdown (Reset Seed Data & Logout grouped cleanly inside) */}
+              <div className="relative shrink-0" ref={profileRef}>
+                <button
+                  type="button"
+                  onClick={() => setProfileOpen((prev) => !prev)}
+                  aria-expanded={profileOpen}
+                  aria-haspopup="menu"
+                  className="inline-flex items-center gap-2 rounded-full border border-gray-200 bg-white py-1 pl-1.5 pr-2.5 text-left text-xs font-medium text-[#111827] shadow-sm transition hover:border-[#7C3AED]/50"
+                >
+                  <span className="inline-flex h-7 w-7 shrink-0 items-center justify-center rounded-full bg-[#111827] text-[#FACC15]">
+                    <ShieldCheck className="h-3.5 w-3.5" />
+                  </span>
+                  <span className="hidden max-w-[105px] truncate font-medium sm:inline xl:max-w-[130px]">
+                    {currentUser.fullName}
+                  </span>
+                  <span className="hidden rounded-full bg-[#F5F3FF] px-2 py-0.5 text-[10px] font-semibold text-[#7C3AED] sm:inline">
+                    ADMIN
+                  </span>
+                  <ChevronDown
+                    className={`h-3.5 w-3.5 shrink-0 text-[#6B7280] transition-transform duration-200 ${
+                      profileOpen ? 'rotate-180' : ''
+                    }`}
+                  />
+                </button>
+
+                {profileOpen && (
+                  <div
+                    role="menu"
+                    className="absolute right-0 top-full z-50 mt-2 w-72 origin-top-right whitespace-normal rounded-2xl border border-gray-200 bg-white p-2 shadow-[0_20px_50px_rgba(17,14,32,0.14)]"
+                  >
+                    <div className="rounded-xl bg-[#F9FAFB] px-3.5 py-3">
+                      <span className="inline-flex items-center gap-1 rounded-full bg-[#111827] px-2.5 py-0.5 text-[10.5px] font-semibold text-[#FACC15]">
+                        <ShieldCheck className="h-3 w-3" />
+                        Quản trị hệ thống (ADMIN)
+                      </span>
+                      <p className="mt-2 truncate text-sm font-semibold text-[#111827]">
+                        {currentUser.fullName}
+                      </p>
+                      <p className="mt-0.5 truncate font-mono text-[11px] text-[#6B7280]">
+                        @{currentUser.username}
+                        {currentUser.phone ? ` • ${currentUser.phone}` : ''}
+                      </p>
+                    </div>
+
+                    <div className="my-1.5 space-y-0.5">
+                      <button
+                        type="button"
+                        role="menuitem"
+                        disabled={isResetting}
+                        onClick={() => {
+                          setProfileOpen(false);
+                          onRequestReset();
+                        }}
+                        className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-medium text-[#374151] transition hover:bg-[#F5F3FF] hover:text-[#6D28D9] disabled:opacity-50"
+                      >
+                        <RotateCcw className={`h-3.5 w-3.5 ${isResetting ? 'animate-spin' : ''}`} />
+                        <span>Khôi phục Dữ liệu Mẫu</span>
+                      </button>
+                    </div>
+
+                    <div className="my-1 border-t border-gray-200" />
+
+                    <button
+                      type="button"
+                      role="menuitem"
+                      onClick={() => {
+                        setProfileOpen(false);
+                        onLogout();
+                      }}
+                      className="flex w-full items-center gap-2.5 rounded-xl px-3 py-2 text-xs font-semibold text-[#c81e68] transition hover:bg-[#ffeef5]"
+                    >
+                      <LogOut className="h-3.5 w-3.5" />
+                      <span>Đăng xuất</span>
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              {/* Mobile / Tablet Dropdown Menu Toggle (< lg) */}
+              <button
+                type="button"
+                onClick={() => setMobileMenuOpen((prev) => !prev)}
+                aria-label={mobileMenuOpen ? 'Đóng menu quản trị' : 'Mở menu quản trị'}
+                aria-expanded={mobileMenuOpen}
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-full border border-gray-200 bg-white text-[#111827] shadow-sm transition hover:border-[#7C3AED] hover:text-[#7C3AED] lg:hidden"
+              >
+                {mobileMenuOpen ? <X className="h-4 w-4" /> : <Menu className="h-4 w-4" />}
+              </button>
+            </div>
+          </nav>
+
+          {/* Responsive Top Dropdown Menu (< lg) */}
+          {mobileMenuOpen && (
+            <div className="pb-3 pt-1 lg:hidden">
+              <div className="grid grid-cols-2 gap-1.5 rounded-2xl border border-gray-200 bg-white p-2 shadow-[0_14px_34px_rgba(17,14,32,0.08)] sm:grid-cols-3">
+                {navItems.map((item) => {
+                  const isActive = activeTab === item.id;
+                  return (
+                    <button
+                      key={item.id}
+                      type="button"
+                      onClick={() => {
+                        onTabChange(item.id);
+                        setMobileMenuOpen(false);
+                      }}
+                      className={`flex items-center justify-between gap-2 rounded-xl px-3 py-2 text-left text-xs transition ${
+                        isActive
+                          ? 'bg-[#F5F3FF] font-semibold text-[#7C3AED]'
+                          : 'font-medium text-[#374151] hover:bg-[#F9FAFB]'
+                      }`}
+                    >
+                      <span className="truncate">{item.label}</span>
+                      {typeof item.badge === 'number' && (
+                        <span
+                          className={`shrink-0 rounded-full px-1.5 py-0.5 text-[10.5px] font-semibold ${
+                            isActive
+                              ? 'bg-[#EDE9FE] text-[#6D28D9]'
+                              : 'bg-[#F3F4F6] text-[#6B7280]'
+                          }`}
+                        >
+                          {item.badge}
+                        </span>
+                      )}
+                    </button>
+                  );
+                })}
+              </div>
+            </div>
+          )}
+        </div>
+      </header>
+
+      {/* ==================== FULL-WIDTH CENTERED CONTENT AREA (max-w-7xl) ==================== */}
+      <main className="mx-auto w-full max-w-7xl flex-1 px-4 py-6 sm:px-6">
+        {/* Clean Active Page Heading Strip */}
+        <div className="mb-6 flex flex-wrap items-end justify-between gap-3">
+          <div>
+            <h1 className="font-display text-xl font-bold tracking-[-0.4px] text-[#111827] sm:text-2xl">
+              {activeNav.pageTitle}
+            </h1>
+            <p className="mt-1 text-xs text-[#6B7280] sm:text-sm">{activeNav.pageSubtitle}</p>
+          </div>
         </div>
 
-        <span className="text-xs font-medium text-slate-500">
-          Nền tảng Vận hành LotusShop Business Core (B2A2C)
-        </span>
-      </div>
+        {backendError && (
+          <div className="mb-6 flex flex-wrap items-center justify-between gap-4 rounded-2xl border border-[#fbc7de] bg-[#ffeef5] p-4 text-[#111827]">
+            <div className="flex items-start gap-3">
+              <ServerCrash className="mt-0.5 h-5 w-5 shrink-0 text-[#ff559d]" />
+              <div className="text-sm">
+                <p className="font-semibold text-[#111827]">
+                  Chưa kết nối được với API Backend LotusShop
+                </p>
+                <p className="mt-0.5 text-xs text-[#6B7280]">
+                  {backendError}. Đảm bảo Spring Boot đang chạy tại cổng 8080.
+                </p>
+              </div>
+            </div>
+            <button
+              type="button"
+              onClick={() => void handleManualRefresh()}
+              className="inline-flex items-center gap-1.5 rounded-full bg-[#111827] px-4 py-2 text-xs font-medium text-white transition hover:bg-[#6D28D9]"
+            >
+              <RefreshCw className="h-3.5 w-3.5" />
+              <span>Thử lại</span>
+            </button>
+          </div>
+        )}
 
-      {activeTab === 'dashboard' && (
-        <DashboardOverview
-          summary={summary}
-          loading={loading}
-          onJumpToProducts={() => onTabChange('products')}
-          onJumpToOrders={() => onTabChange('orders')}
-        />
-      )}
+        <div className="space-y-6">
+          {activeTab === 'dashboard' && (
+            <DashboardOverview
+              summary={summary}
+              products={products}
+              orders={orders}
+              ambassadors={ambassadors}
+              users={users}
+              loading={loading}
+              onJumpToProducts={() => onTabChange('products')}
+              onJumpToOrders={() => onTabChange('orders')}
+              onJumpToAmbassadors={() => onTabChange('ambassadors')}
+              onJumpToUsers={() => onTabChange('users')}
+            />
+          )}
 
-      {activeTab === 'products' && (
-        <ProductManagement
-          products={products}
-          loading={loading}
-          onChanged={onDataChanged}
-          notify={notify}
-        />
-      )}
+          {activeTab === 'products' && (
+            <ProductManagement
+              products={products}
+              loading={loading}
+              onChanged={onDataChanged}
+              notify={notify}
+            />
+          )}
 
-      {activeTab === 'orders' && (
-        <OrderManagement
-          orders={orders}
-          loading={loading}
-          onChanged={onDataChanged}
-          notify={notify}
-        />
-      )}
+          {activeTab === 'orders' && (
+            <OrderManagement
+              orders={orders}
+              loading={loading}
+              onChanged={onDataChanged}
+              notify={notify}
+            />
+          )}
 
-      {activeTab === 'gift-requests' && (
-        <GiftRequestManagement
-          giftRequests={giftRequests}
-          loading={loading}
-          onChanged={onDataChanged}
-          notify={notify}
-        />
-      )}
+          {activeTab === 'ambassadors' && (
+            <AmbassadorManagement
+              ambassadors={ambassadors}
+              loading={loading}
+              onChanged={onDataChanged}
+              notify={notify}
+            />
+          )}
+
+          {activeTab === 'users' && (
+            <UserManagement
+              users={users}
+              ambassadors={ambassadors}
+              currentUser={currentUser}
+              loading={loading}
+              onChanged={onDataChanged}
+              notify={notify}
+            />
+          )}
+
+          {activeTab === 'gift-requests' && (
+            <GiftRequestManagement
+              giftRequests={giftRequests}
+              loading={loading}
+              onChanged={onDataChanged}
+              notify={notify}
+            />
+          )}
+        </div>
+      </main>
+
+      {/* Subtle Bottom Footer aligned to max-w-7xl */}
+      <footer className="mt-8 border-t border-gray-200 bg-white/70">
+        <div className="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-4 py-4 text-[11.5px] text-[#6B7280] sm:px-6">
+          <span>
+            <strong className="font-semibold text-[#111827]">lotus</strong> — Khu vực Quản trị Hệ
+            sinh thái B2A2C
+          </span>
+          <span>Spring Boot 3 • Spring Security 6 JWT RBAC • React TypeScript</span>
+        </div>
+      </footer>
     </div>
   );
 };

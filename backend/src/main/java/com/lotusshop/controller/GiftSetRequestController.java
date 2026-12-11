@@ -7,6 +7,7 @@ import com.lotusshop.service.GiftSetRequestService;
 import jakarta.validation.Valid;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PatchMapping;
 import org.springframework.web.bind.annotation.PathVariable;
@@ -28,8 +29,8 @@ public class GiftSetRequestController {
     }
 
     @GetMapping
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<List<GiftSetRequestResponse>> getAllRequests() {
-        // [DEF-AC-010] Exposed publicly without ADMIN role verification in Release v1.0 Beta
         return ResponseEntity.ok(giftSetRequestService.getAllRequests());
     }
 
@@ -39,6 +40,7 @@ public class GiftSetRequestController {
     }
 
     @PatchMapping("/{id}/status")
+    @PreAuthorize("hasRole('ADMIN')")
     public ResponseEntity<GiftSetRequestResponse> updateStatus(
             @PathVariable Long id,
             @Valid @RequestBody UpdateGiftRequestStatusRequest request
