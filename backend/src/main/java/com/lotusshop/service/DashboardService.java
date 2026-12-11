@@ -115,11 +115,7 @@ public class DashboardService {
     private List<CategoryRevenuePoint> buildCategoryRevenue(List<Order> allOrders) {
         Map<String, BigDecimal> revenueByCategory = new LinkedHashMap<>();
         Map<String, Long> unitsByCategory = new LinkedHashMap<>();
-        for (String cat : List.of(
-                "Trà & Dưỡng sinh",
-                "Chăm sóc & Hương trị liệu",
-                "Thiết kế & Quà tặng Sen"
-        )) {
+        for (String cat : List.of("Áo", "Quần", "Phụ kiện")) {
             revenueByCategory.put(cat, BigDecimal.ZERO);
             unitsByCategory.put(cat, 0L);
         }

@@ -73,9 +73,6 @@ public class Order {
     @Column(name = "commission_amount", nullable = false, precision = 15, scale = 2)
     private BigDecimal commissionAmount = BigDecimal.ZERO;
 
-    @Column(name = "owner_username", length = 80)
-    private String ownerUsername;
-
     @Column(name = "created_at", nullable = false)
     private LocalDateTime createdAt;
 
@@ -235,13 +232,5 @@ public class Order {
 
     public void setCommissionAmount(BigDecimal commissionAmount) {
         this.commissionAmount = commissionAmount;
-    }
-
-    public String getOwnerUsername() {
-        return ownerUsername;
-    }
-
-    public void setOwnerUsername(String ownerUsername) {
-        this.ownerUsername = ownerUsername;
     }
 }

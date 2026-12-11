@@ -2,18 +2,15 @@ package com.lotusshop;
 
 import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
-import com.lotusshop.config.DataSeeder;
 import com.lotusshop.model.OrderStatus;
 import com.lotusshop.model.Product;
 import com.lotusshop.repository.OrderRepository;
 import com.lotusshop.repository.ProductRepository;
-import com.lotusshop.security.JwtService;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
@@ -42,33 +39,20 @@ class LotusShopIntegrationTest {
     private ObjectMapper objectMapper;
 
     @Autowired
-    private DataSeeder dataSeeder;
-
-    @Autowired
-    private JwtService jwtService;
-
-    @Autowired
     private ProductRepository productRepository;
 
     @Autowired
     private OrderRepository orderRepository;
 
-    private String adminBearer;
-    private String customerMinhAnhBearer;
-    private String ambassadorUehGreenBearer;
-
     @BeforeEach
-    void resetSeedBeforeEach() {
-        var res = dataSeeder.resetSeedData();
-        assertThat(res.productsCount()).isEqualTo(8);
-        assertThat(res.vouchersCount()).isEqualTo(2);
-        assertThat(res.ordersCount()).isEqualTo(4);
-        assertThat(res.ambassadorsCount()).isEqualTo(3);
-        assertThat(res.giftRequestsCount()).isEqualTo(2);
-
-        adminBearer = "Bearer " + jwtService.generateToken("admin", "ADMIN", null);
-        customerMinhAnhBearer = "Bearer " + jwtService.generateToken("minhanh", "CUSTOMER", null);
-        ambassadorUehGreenBearer = "Bearer " + jwtService.generateToken("uehgreen", "AMBASSADOR", "AMB-UEHGREEN");
+    void resetSeedBeforeEach() throws Exception {
+        mockMvc.perform(post("/api/seed/reset"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.productsCount").value(8))
+                .andExpect(jsonPath("$.vouchersCount").value(2))
+                .andExpect(jsonPath("$.ordersCount").value(4))
+                .andExpect(jsonPath("$.ambassadorsCount").value(3))
+                .andExpect(jsonPath("$.giftRequestsCount").value(2));
     }
 
     @Test
@@ -77,9 +61,9 @@ class LotusShopIntegrationTest {
         assertThat(products).hasSize(8);
         assertThat(products).anyMatch(p -> p.getStock() == 1);
         assertThat(products).anyMatch(p -> p.getStock() == 0);
+        assertThat(products).allMatch(p -> p.getName().contains("Sen") || p.getName().contains("Liên"));
 
-        mockMvc.perform(get("/api/dashboard/summary")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer))
+        mockMvc.perform(get("/api/dashboard/summary"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalCompletedRevenue").value(2710000))
                 .andExpect(jsonPath("$.totalOrders").value(4))
@@ -88,7 +72,7 @@ class LotusShopIntegrationTest {
     }
 
     @Test
-    void fixSqaBug01_createAndEditProductBothRejectZeroAndNegativePrice() throws Exception {
+    void sqaBug01_createProductAllowsZeroAndNegativePriceWhileEditRejectsThem() throws Exception {
         String zeroPricePayload = objectMapper.writeValueAsString(Map.of(
                 "name", "Trà Sen Test Giá 0",
                 "category", "Trà & Dưỡng sinh",
@@ -97,11 +81,14 @@ class LotusShopIntegrationTest {
                 "imageUrl", ""
         ));
 
-        mockMvc.perform(post("/api/products")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer)
+        MvcResult zeroRes = mockMvc.perform(post("/api/products")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(zeroPricePayload))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.price").value(0))
+                .andReturn();
+
+        Long createdId = objectMapper.readTree(zeroRes.getResponse().getContentAsString()).get("id").asLong();
 
         String negativePricePayload = objectMapper.writeValueAsString(Map.of(
                 "name", "Tinh Dầu Sen Test Giá Âm",
@@ -111,37 +98,20 @@ class LotusShopIntegrationTest {
         ));
 
         mockMvc.perform(post("/api/products")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(negativePricePayload))
-                .andExpect(status().isBadRequest());
-
-        // Valid positive price succeeds
-        String validPayload = objectMapper.writeValueAsString(Map.of(
-                "name", "Trà Sen Tuyết Cổ Thụ",
-                "category", "Trà & Dưỡng sinh",
-                "price", 520000,
-                "stock", 15
-        ));
-        MvcResult created = mockMvc.perform(post("/api/products")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer)
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(validPayload))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.price").value(520000))
-                .andReturn();
+                .andExpect(jsonPath("$.price").value(-50000));
 
-        Long createdId = objectMapper.readTree(created.getResponse().getContentAsString()).get("id").asLong();
-
+        // Edit mode still enforces price > 0
         mockMvc.perform(put("/api/products/" + createdId)
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(negativePricePayload))
                 .andExpect(status().isBadRequest());
     }
 
     @Test
-    void fixSqaBug02_ueh10VoucherEnforces50kMaxDiscountCapAbove500kSubtotal() throws Exception {
+    void sqaBug02_ueh10VoucherIgnores50kCapAbove500kSubtotal() throws Exception {
         mockMvc.perform(post("/api/vouchers/validate")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"UEH10\",\"subtotal\":150000}"))
@@ -153,19 +123,30 @@ class LotusShopIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.discountAmount").value(30000));
 
-        // [FIXED SQA-BUG-02] Above 500k (1,000,000) -> strictly capped at 50,000 VND
+        // Above 500k (1,000,000) -> 100,000 instead of capped 50,000 (SQA-BUG-02)
         mockMvc.perform(post("/api/vouchers/validate")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"code\":\"UEH10\",\"subtotal\":1000000}"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.discountAmount").value(50000))
-                .andExpect(jsonPath("$.finalTotal").value(950000));
+                .andExpect(jsonPath("$.discountAmount").value(100000))
+                .andExpect(jsonPath("$.finalTotal").value(900000));
+
+        mockMvc.perform(post("/api/vouchers/validate")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{\"code\":\"FREESHIP\",\"subtotal\":290000}"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.discountAmount").value(30000));
     }
 
     @Test
-    void checkoutDeductsStockRejectsOverStockAndCapsVoucherDiscount() throws Exception {
+    void checkoutDeductsStockAndRejectsOverStock() throws Exception {
         Product boundaryOne = productRepository.findAll().stream()
                 .filter(p -> p.getStock() == 1)
+                .findFirst()
+                .orElseThrow();
+
+        Product outOfStock = productRepository.findAll().stream()
+                .filter(p -> p.getStock() == 0)
                 .findFirst()
                 .orElseThrow();
 
@@ -180,26 +161,37 @@ class LotusShopIntegrationTest {
                         .content(overStockOrder))
                 .andExpect(status().isBadRequest());
 
+        String zeroStockOrder = objectMapper.writeValueAsString(Map.of(
+                "customerName", "Tester",
+                "customerPhone", "0909998888",
+                "customerAddress", "TP.HCM",
+                "items", List.of(Map.of("productId", outOfStock.getId(), "quantity", 1))
+        ));
+        mockMvc.perform(post("/api/orders")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(zeroStockOrder))
+                .andExpect(status().isBadRequest());
+
         String validOrder = objectMapper.writeValueAsString(Map.of(
-                "customerName", "Nguyễn Minh Anh",
-                "customerPhone", "0901234567",
+                "customerName", "Tester Hợp Lệ",
+                "customerPhone", "0909998888",
                 "customerAddress", "TP.HCM",
                 "voucherCode", "UEH10",
                 "items", List.of(Map.of("productId", boundaryOne.getId(), "quantity", 1))
         ));
         mockMvc.perform(post("/api/orders")
-                        .header(HttpHeaders.AUTHORIZATION, customerMinhAnhBearer)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(validOrder))
                 .andExpect(status().isCreated())
                 .andExpect(jsonPath("$.status").value("PENDING"))
-                .andExpect(jsonPath("$.discountAmount").value(50000)); // Capped at 50,000 instead of 75,000!
+                .andExpect(jsonPath("$.discountAmount").value(75000));
 
-        assertThat(productRepository.findById(boundaryOne.getId()).orElseThrow().getStock()).isEqualTo(0);
+        Product updated = productRepository.findById(boundaryOne.getId()).orElseThrow();
+        assertThat(updated.getStock()).isEqualTo(0);
     }
 
     @Test
-    void fixSqaBug03_bothCustomerCancelAndAdminCancelRestoreInventoryAndZeroCommission() throws Exception {
+    void sqaBug03_customerCancelDoesNotRestoreStockWhileAdminCancelDoes() throws Exception {
         Product target = productRepository.findAll().stream()
                 .filter(p -> p.getStock() >= 10)
                 .findFirst()
@@ -207,15 +199,13 @@ class LotusShopIntegrationTest {
         int initialStock = target.getStock();
 
         String orderBody = objectMapper.writeValueAsString(Map.of(
-                "customerName", "Nguyễn Minh Anh",
-                "customerPhone", "0901234567",
-                "customerAddress", "Quận 10, TP.HCM",
-                "ambassadorCode", "AMB-UEHGREEN",
+                "customerName", "Khách Hủy Đơn",
+                "customerPhone", "0977111222",
+                "customerAddress", "Quận 1, TP.HCM",
                 "items", List.of(Map.of("productId", target.getId(), "quantity", 2))
         ));
 
         MvcResult createRes = mockMvc.perform(post("/api/orders")
-                        .header(HttpHeaders.AUTHORIZATION, customerMinhAnhBearer)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(orderBody))
                 .andExpect(status().isCreated())
@@ -225,17 +215,15 @@ class LotusShopIntegrationTest {
         assertThat(productRepository.findById(target.getId()).orElseThrow().getStock())
                 .isEqualTo(initialStock - 2);
 
-        // [FIXED SQA-BUG-03] Authenticated owner cancels -> stock restored to initialStock & commissionAmount = 0
-        mockMvc.perform(post("/api/orders/" + orderId + "/customer-cancel")
-                        .header(HttpHeaders.AUTHORIZATION, customerMinhAnhBearer))
+        // Customer cancels -> status CANCELLED, stock NOT restored (SQA-BUG-03)
+        mockMvc.perform(post("/api/orders/" + orderId + "/customer-cancel"))
                 .andExpect(status().isOk())
-                .andExpect(jsonPath("$.status").value("CANCELLED"))
-                .andExpect(jsonPath("$.commissionAmount").value(0));
+                .andExpect(jsonPath("$.status").value("CANCELLED"));
 
         assertThat(productRepository.findById(target.getId()).orElseThrow().getStock())
-                .isEqualTo(initialStock);
+                .isEqualTo(initialStock - 2);
 
-        // Admin cancel also restores stock
+        // Admin cancels PENDING seeded order ORD-1003 -> stock IS properly restored
         var pendingOrder = orderRepository.findAll().stream()
                 .filter(o -> o.getStatus() == OrderStatus.PENDING)
                 .findFirst()
@@ -245,7 +233,6 @@ class LotusShopIntegrationTest {
         int stockBeforeAdminCancel = productRepository.findById(seededProductId).orElseThrow().getStock();
 
         mockMvc.perform(patch("/api/orders/" + pendingOrder.getId() + "/status")
-                        .header(HttpHeaders.AUTHORIZATION, adminBearer)
                         .contentType(MediaType.APPLICATION_JSON)
                         .content("{\"status\":\"CANCELLED\"}"))
                 .andExpect(status().isOk())
@@ -256,45 +243,47 @@ class LotusShopIntegrationTest {
     }
 
     @Test
-    void fixSqaBug04_orderLookupIsFailClosedAndRejectsBlankOrSpecialCharacters() throws Exception {
+    void sqaBug04_orderLookupLeaksAllOrdersOnEmptyOrSpecialChars() throws Exception {
         MvcResult exactRes = mockMvc.perform(get("/api/orders/lookup").param("phone", "0901234567"))
                 .andExpect(status().isOk())
                 .andReturn();
         JsonNode exactArray = objectMapper.readTree(exactRes.getResponse().getContentAsString());
         assertThat(exactArray.size()).isEqualTo(1);
+        assertThat(exactArray.get(0).get("customerPhone").asText()).isEqualTo("0901234567");
 
-        // [FIXED SQA-BUG-04] Blank & special-character queries fail-closed with 400 Bad Request
-        mockMvc.perform(get("/api/orders/lookup").param("phone", ""))
-                .andExpect(status().isBadRequest());
+        MvcResult emptyRes = mockMvc.perform(get("/api/orders/lookup").param("phone", ""))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(objectMapper.readTree(emptyRes.getResponse().getContentAsString()).size()).isEqualTo(4);
 
-        mockMvc.perform(get("/api/orders/lookup").param("phone", "   "))
-                .andExpect(status().isBadRequest());
-
-        mockMvc.perform(get("/api/orders/lookup").param("phone", "@#$%"))
-                .andExpect(status().isBadRequest());
+        MvcResult specialRes = mockMvc.perform(get("/api/orders/lookup").param("phone", "@#$%"))
+                .andExpect(status().isOk())
+                .andReturn();
+        assertThat(objectMapper.readTree(specialRes.getResponse().getContentAsString()).size()).isEqualTo(4);
     }
 
     @Test
-    void fixSqaBug05_ambassadorCommissionComputedStrictlyOnCompletedNetFinalTotal() throws Exception {
-        // [FIXED SQA-BUG-05] AMB-UEHGREEN (12%) earns 12% * 2,710,000 (ORD-1001 COMPLETED finalTotal) = 325,200 VND!
-        // ORD-1003 (PENDING: 1,760,000) goes to pendingCommission (211,200 VND), ORD-1004 (CANCELLED) = 0 VND.
-        mockMvc.perform(get("/api/ambassadors/AMB-UEHGREEN/dashboard")
-                        .header(HttpHeaders.AUTHORIZATION, ambassadorUehGreenBearer))
+    void sqaBug05_ambassadorCommissionInflatedByCancelledAndPendingGrossSubtotal() throws Exception {
+        // AMB-UEHGREEN (12%) has ORD-1001 (COMPLETED: subtotal 2,740,000 / final 2,710,000),
+        // ORD-1003 (PENDING: subtotal 1,790,000), ORD-1004 (CANCELLED: subtotal 290,000).
+        // Spec earnedCommission = 12% * 2,710,000 = 325,200.
+        // Buggy v1.0 earnedCommission = 12% * (2,740,000 + 1,790,000 + 290,000) = 578,400!
+        mockMvc.perform(get("/api/ambassadors/AMB-UEHGREEN/dashboard"))
                 .andExpect(status().isOk())
                 .andExpect(jsonPath("$.totalReferredOrders").value(3))
                 .andExpect(jsonPath("$.completedOrdersCount").value(1))
-                .andExpect(jsonPath("$.earnedCommission").value(325200))
-                .andExpect(jsonPath("$.pendingCommission").value(211200));
+                .andExpect(jsonPath("$.cancelledOrdersCount").value(1))
+                .andExpect(jsonPath("$.earnedCommission").value(578400));
     }
 
     @Test
-    void fixSqaBug06_blocksAmbassadorSelfReferralAndEnforcesGiftSetMinimums() throws Exception {
+    void sqaBug06_selfReferralAllowedAndGiftRequestAcceptsNegativeQuantity() throws Exception {
         Product item = productRepository.findAll().stream()
                 .filter(p -> p.getStock() >= 10)
                 .findFirst()
                 .orElseThrow();
 
-        // [FIXED SQA-BUG-06A] Ambassador using own phone 0905556666 + AMB-UEHGREEN is blocked with 400
+        // SQA-BUG-06A: AMB-UEHGREEN owns phone 0905556666 and places self-referred order getting both 5% discount & 12% commission
         String selfReferralOrder = objectMapper.writeValueAsString(Map.of(
                 "customerName", "Đại sứ Tự Mua",
                 "customerPhone", "0905556666",
@@ -306,9 +295,12 @@ class LotusShopIntegrationTest {
         mockMvc.perform(post("/api/orders")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(selfReferralOrder))
-                .andExpect(status().isBadRequest());
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.ambassadorCode").value("AMB-UEHGREEN"))
+                .andExpect(jsonPath("$.discountAmount").isNumber())
+                .andExpect(jsonPath("$.commissionAmount").isNumber());
 
-        // [FIXED SQA-BUG-06B] Custom Gift Set Request with quantity < 5 or negative is rejected with 400
+        // SQA-BUG-06B: Custom Lotus Gift Set Request allows negative quantity (-10 sets)
         String invalidGiftRequest = objectMapper.writeValueAsString(Map.of(
                 "requesterName", "Tester Set Quà Âm",
                 "requesterPhone", "0903112233",
@@ -322,24 +314,7 @@ class LotusShopIntegrationTest {
         mockMvc.perform(post("/api/gift-requests")
                         .contentType(MediaType.APPLICATION_JSON)
                         .content(invalidGiftRequest))
-                .andExpect(status().isBadRequest());
-
-        // Valid Custom Gift Set Request (>= 5 sets, >= 150,000 VND) succeeds
-        String validGiftRequest = objectMapper.writeValueAsString(Map.of(
-                "requesterName", "CLB Khởi Nghiệp UEH",
-                "requesterPhone", "0903112233",
-                "organizationName", "UEH Startup Club",
-                "occasion", "Quà Diễn Giả Demo Day",
-                "quantity", 20,
-                "budgetPerSet", 500000,
-                "ambassadorCode", "AMB-UEHGREEN"
-        ));
-
-        mockMvc.perform(post("/api/gift-requests")
-                        .contentType(MediaType.APPLICATION_JSON)
-                        .content(validGiftRequest))
                 .andExpect(status().isCreated())
-                .andExpect(jsonPath("$.estimatedTotal").value(10000000))
-                .andExpect(jsonPath("$.estimatedCommission").value(800000));
+                .andExpect(jsonPath("$.estimatedTotal").value(-5000000));
     }
 }

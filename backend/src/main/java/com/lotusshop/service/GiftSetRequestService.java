@@ -9,8 +9,6 @@ import com.lotusshop.model.GiftRequestStatus;
 import com.lotusshop.model.GiftSetRequest;
 import com.lotusshop.repository.AmbassadorRepository;
 import com.lotusshop.repository.GiftSetRequestRepository;
-import org.slf4j.Logger;
-import org.slf4j.LoggerFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -22,9 +20,7 @@ import java.util.Locale;
 @Service
 public class GiftSetRequestService {
 
-    private static final Logger log = LoggerFactory.getLogger(GiftSetRequestService.class);
     private static final BigDecimal SERVICE_COMMISSION_RATE = new BigDecimal("8.00");
-    private static final BigDecimal MIN_BUDGET_PER_SET = new BigDecimal("150000");
 
     private final GiftSetRequestRepository giftSetRequestRepository;
     private final AmbassadorRepository ambassadorRepository;
@@ -50,14 +46,8 @@ public class GiftSetRequestService {
             throw new BusinessException("Số điện thoại liên hệ không hợp lệ (9-12 chữ số)");
         }
 
-        // [FIX SQA-BUG-06B] Service-level validation for quantity >= 5 and budgetPerSet >= 150,000 VND
-        if (req.quantity() == null || req.quantity() < 5) {
-            throw new BusinessException("Dịch vụ thiết kế riêng áp dụng cho số lượng tối thiểu từ 5 set quà");
-        }
-        if (req.budgetPerSet() == null || req.budgetPerSet().compareTo(MIN_BUDGET_PER_SET) < 0) {
-            throw new BusinessException("Ngân sách tối thiểu mỗi set quà Sen là 150.000đ");
-        }
-
+        // [SQA-BUG-06B] Intentionally omit validation for quantity >= 5 and budgetPerSet >= 150,000 VND
+        // Allows zero or negative quantity/budget, corrupting estimatedTotal and ambassador service commission.
         BigDecimal estimatedTotal = req.budgetPerSet().multiply(BigDecimal.valueOf(req.quantity()));
 
         String resolvedAmbassadorCode = null;
@@ -68,9 +58,6 @@ public class GiftSetRequestService {
             Ambassador ambassador = ambassadorRepository.findByCodeIgnoreCase(code)
                     .filter(Ambassador::isActive)
                     .orElseThrow(() -> new BusinessException("Mã Đại sứ giới thiệu \"" + code + "\" không tồn tại"));
-            if (normalizedPhone.equals(ambassador.getPhone())) {
-                throw new BusinessException("Đại sứ không được tự gửi yêu cầu gắn mã giới thiệu của chính mình");
-            }
             resolvedAmbassadorCode = ambassador.getCode();
             estimatedCommission = estimatedTotal
                     .multiply(SERVICE_COMMISSION_RATE)
@@ -92,10 +79,7 @@ public class GiftSetRequestService {
         entity.setStatus(GiftRequestStatus.NEW);
         entity.setNotes(req.notes() == null ? "" : req.notes().trim());
 
-        GiftSetRequest saved = giftSetRequestRepository.save(entity);
-        log.info("[AUDIT-GIFT-REQ] Created request {} qty={} total={}",
-                saved.getRequestCode(), saved.getQuantity(), saved.getEstimatedTotal());
-        return GiftSetRequestResponse.from(saved);
+        return GiftSetRequestResponse.from(giftSetRequestRepository.save(entity));
     }
 
     @Transactional
@@ -103,9 +87,7 @@ public class GiftSetRequestService {
         GiftSetRequest entity = giftSetRequestRepository.findById(id)
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy yêu cầu set quà ID: " + id));
         entity.setStatus(status);
-        GiftSetRequest saved = giftSetRequestRepository.save(entity);
-        log.info("[AUDIT-GIFT-STATUS] Updated {} to {}", saved.getRequestCode(), status);
-        return GiftSetRequestResponse.from(saved);
+        return GiftSetRequestResponse.from(giftSetRequestRepository.save(entity));
     }
 
     private String generateNextRequestCode() {

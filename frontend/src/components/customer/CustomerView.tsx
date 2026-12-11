@@ -1,28 +1,16 @@
 import React, { useState } from 'react';
-import { AmbassadorCustomerPage } from '../../pages/AmbassadorCustomerPage';
-import { B2AImpactPage } from '../../pages/B2AImpactPage';
-import { CustomerProfilePage } from '../../pages/CustomerProfilePage';
-import { EcosystemPage } from '../../pages/EcosystemPage';
-import { ProductsPage } from '../../pages/ProductsPage';
-import {
-  Ambassador,
-  AuthUser,
-  CartItem,
-  CustomerTab,
-  Product,
-  SortOption,
-  Voucher,
-} from '../../types';
+import { Award, Flower2, Gift, PackageSearch } from 'lucide-react';
+import { Ambassador, CartItem, CustomerTab, Product, SortOption } from '../../types';
+import { AmbassadorShowcase } from './AmbassadorShowcase';
 import { CustomGiftRequestView } from './CustomGiftRequestView';
-import { LotusDribbbleLanding } from './LotusDribbbleLanding';
+import { HeroBanner } from './HeroBanner';
 import { OrderLookup } from './OrderLookup';
-import { FeedbackView } from './FeedbackView';
+import { ProductCatalog } from './ProductCatalog';
 
 interface CustomerViewProps {
   activeTab: CustomerTab;
   onTabChange: (tab: CustomerTab) => void;
   products: Product[];
-  vouchers: Voucher[];
   ambassadors: Ambassador[];
   selectedAmbassador: Ambassador | null;
   onSelectAmbassador: (amb: Ambassador | null) => void;
@@ -34,26 +22,17 @@ interface CustomerViewProps {
   sort: SortOption;
   onSortChange: (sort: SortOption) => void;
   cartItems: CartItem[];
-  onAddToCart: (product: Product, quantity?: number) => void;
-  onOpenCart?: () => void;
+  onAddToCart: (product: Product) => void;
   lookupInitialPhone?: string;
-  currentUser?: AuthUser | null;
-  onRequestLogin?: () => void;
-  onOpenAmbassadorPortal: () => void;
   onOrderCancelled: () => Promise<void> | void;
   onGiftRequestCreated: () => Promise<void> | void;
-  notify: (
-    type: 'success' | 'error' | 'warning' | 'info',
-    title: string,
-    description?: string
-  ) => void;
+  notify: (type: 'success' | 'error' | 'warning' | 'info', title: string, description?: string) => void;
 }
 
 export const CustomerView: React.FC<CustomerViewProps> = ({
   activeTab,
   onTabChange,
   products,
-  vouchers,
   ambassadors,
   selectedAmbassador,
   onSelectAmbassador,
@@ -66,130 +45,119 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
   onSortChange,
   cartItems,
   onAddToCart,
-  onOpenCart,
   lookupInitialPhone,
-  currentUser,
-  onRequestLogin,
-  onOpenAmbassadorPortal,
   onOrderCancelled,
   onGiftRequestCreated,
   notify,
 }) => {
   const [onlyAmbassadorCurated, setOnlyAmbassadorCurated] = useState(false);
 
+  const scrollToCatalog = () => {
+    const el = document.getElementById('product-catalog');
+    if (el) {
+      el.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+  };
+
   return (
     <div className="space-y-8">
+      {/* Sub-navigation tabs */}
+      <div className="flex flex-wrap items-center justify-between gap-2 border-b border-stone-200 pb-3">
+        <div className="flex flex-wrap items-center gap-2">
+          <button
+            type="button"
+            onClick={() => onTabChange('store')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'store'
+                ? 'bg-emerald-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:text-slate-900'
+            }`}
+          >
+            <Flower2 className="h-4 w-4" />
+            <span>Cửa hàng Sen</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTabChange('ambassadors')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'ambassadors'
+                ? 'bg-rose-600 text-white shadow-sm'
+                : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:text-slate-900'
+            }`}
+          >
+            <Award className="h-4 w-4" />
+            <span>Góc Đại sứ ({ambassadors.length})</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTabChange('gift-service')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'gift-service'
+                ? 'bg-emerald-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:text-slate-900'
+            }`}
+          >
+            <Gift className="h-4 w-4" />
+            <span>Set Quà Thiết Kế Riêng</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTabChange('lookup')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'lookup'
+                ? 'bg-emerald-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:text-slate-900'
+            }`}
+          >
+            <PackageSearch className="h-4 w-4" />
+            <span>Tra cứu đơn hàng</span>
+          </button>
+        </div>
+      </div>
+
       {activeTab === 'store' && (
-        <LotusDribbbleLanding
-          products={products}
-          vouchers={vouchers}
-          ambassadors={ambassadors}
-          selectedAmbassador={selectedAmbassador}
-          onSelectAmbassador={onSelectAmbassador}
-          loadingProducts={loadingProducts}
-          search={search}
-          onSearchChange={onSearchChange}
-          category={category}
-          onCategoryChange={onCategoryChange}
-          sort={sort}
-          onSortChange={onSortChange}
-          cartItems={cartItems}
-          onAddToCart={onAddToCart}
-          onlyAmbassadorCurated={onlyAmbassadorCurated}
-          onToggleAmbassadorCurated={setOnlyAmbassadorCurated}
-          onNavigateTab={onTabChange}
-          onOpenAmbassadorPortal={onOpenAmbassadorPortal}
-        />
-      )}
+        <div className="space-y-10">
+          <HeroBanner
+            onExploreClick={scrollToCatalog}
+            onGoToAmbassadors={() => onTabChange('ambassadors')}
+            onGoToGiftService={() => onTabChange('gift-service')}
+          />
 
-      {activeTab === 'products' && (
-        <ProductsPage
-          products={products}
-          vouchers={vouchers}
-          loading={loadingProducts}
-          search={search}
-          onSearchChange={onSearchChange}
-          category={category}
-          onCategoryChange={onCategoryChange}
-          sort={sort}
-          onSortChange={onSortChange}
-          cartItems={cartItems}
-          onAddToCart={onAddToCart}
-          selectedAmbassador={selectedAmbassador}
-          onlyAmbassadorCurated={onlyAmbassadorCurated}
-          onToggleAmbassadorCurated={setOnlyAmbassadorCurated}
-          onClearAmbassador={() => {
-            onSelectAmbassador(null);
-            setOnlyAmbassadorCurated(false);
-          }}
-          onNavigateTab={onTabChange}
-        />
-      )}
-
-      {activeTab === 'ecosystem' && (
-        <EcosystemPage
-          products={products}
-          ambassadors={ambassadors}
-          vouchers={vouchers}
-          selectedAmbassador={selectedAmbassador}
-          onSelectAmbassador={(amb, openProducts) => {
-            onSelectAmbassador(amb);
-            if (openProducts) {
-              setOnlyAmbassadorCurated(true);
-              onTabChange('products');
-              notify(
-                'info',
-                `Đã kích hoạt Góc Đại sứ ${amb.code}`,
-                `Giỏ hàng tự động áp dụng ưu đãi đối tác -${amb.partnerDiscountRate}% từ ${amb.name}.`
-              );
-            }
-          }}
-          onNavigateTab={onTabChange}
-          onOpenAmbassadorPortal={onOpenAmbassadorPortal}
-          notify={notify}
-        />
-      )}
-
-      {activeTab === 'b2a-impact' && (
-        <B2AImpactPage
-          products={products}
-          ambassadors={ambassadors}
-          vouchers={vouchers}
-          selectedAmbassador={selectedAmbassador}
-          onSelectAmbassador={(amb, openProducts) => {
-            onSelectAmbassador(amb);
-            if (openProducts) {
-              setOnlyAmbassadorCurated(true);
-              onTabChange('products');
-              notify(
-                'info',
-                `Đã kích hoạt Góc Đại sứ ${amb.code}`,
-                `Giỏ hàng tự động áp dụng ưu đãi đối tác -${amb.partnerDiscountRate}% từ ${amb.name}.`
-              );
-            }
-          }}
-          onJumpToCategory={(cat) => {
-            onCategoryChange(cat);
-            onTabChange('products');
-          }}
-          onNavigateTab={onTabChange}
-          onOpenAmbassadorPortal={onOpenAmbassadorPortal}
-          notify={notify}
-        />
+          <ProductCatalog
+            products={products}
+            loading={loadingProducts}
+            search={search}
+            onSearchChange={onSearchChange}
+            category={category}
+            onCategoryChange={onCategoryChange}
+            sort={sort}
+            onSortChange={onSortChange}
+            cartItems={cartItems}
+            onAddToCart={onAddToCart}
+            selectedAmbassador={selectedAmbassador}
+            onlyAmbassadorCurated={onlyAmbassadorCurated}
+            onToggleAmbassadorCurated={setOnlyAmbassadorCurated}
+            onClearAmbassador={() => {
+              onSelectAmbassador(null);
+              setOnlyAmbassadorCurated(false);
+            }}
+          />
+        </div>
       )}
 
       {activeTab === 'ambassadors' && (
-        <AmbassadorCustomerPage
+        <AmbassadorShowcase
           ambassadors={ambassadors}
           products={products}
-          vouchers={vouchers}
-          cart={cartItems}
           selectedAmbassador={selectedAmbassador}
-          onSelectAmbassador={(amb, openStore) => {
+          onSelectAmbassador={(amb, openCurated) => {
             onSelectAmbassador(amb);
-            if (openStore) {
+            if (openCurated) {
               setOnlyAmbassadorCurated(true);
-              onTabChange('products');
+              onTabChange('store');
               notify(
                 'info',
                 `Đã kích hoạt Góc Đại sứ ${amb.code}`,
@@ -197,10 +165,10 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
               );
             }
           }}
-          onAddToCart={onAddToCart}
-          onNavigateTab={onTabChange}
-          onOpenAmbassadorPortal={onOpenAmbassadorPortal}
-          notify={notify}
+          onGoToGiftServiceWithAmbassador={(amb) => {
+            onSelectAmbassador(amb);
+            onTabChange('gift-service');
+          }}
         />
       )}
 
@@ -216,27 +184,7 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
       {activeTab === 'lookup' && (
         <OrderLookup
           initialPhone={lookupInitialPhone}
-          currentUser={currentUser}
-          onRequestLogin={onRequestLogin}
           onOrderCancelled={onOrderCancelled}
-          notify={notify}
-        />
-      )}
-
-      {activeTab === 'feedback' && <FeedbackView notify={notify} />}
-
-      {activeTab === 'profile' && (
-        <CustomerProfilePage
-          currentUser={currentUser ?? null}
-          products={products}
-          vouchers={vouchers}
-          selectedAmbassador={selectedAmbassador}
-          cartItems={cartItems}
-          onRequestLogin={onRequestLogin}
-          onAddToCart={onAddToCart}
-          onOpenCart={onOpenCart}
-          onOrderCancelled={onOrderCancelled}
-          onNavigateTab={onTabChange}
           notify={notify}
         />
       )}

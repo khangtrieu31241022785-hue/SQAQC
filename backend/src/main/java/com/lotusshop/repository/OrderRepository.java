@@ -16,7 +16,5 @@ public interface OrderRepository extends JpaRepository<Order, Long> {
 
     List<Order> findByAmbassadorCodeIgnoreCaseOrderByCreatedAtDesc(String ambassadorCode);
 
-    List<Order> findByOwnerUsernameOrderByCreatedAtDesc(String ownerUsername);
-
     boolean existsByOrderCode(String orderCode);
 }
