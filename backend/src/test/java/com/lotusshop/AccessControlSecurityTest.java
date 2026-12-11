@@ -159,7 +159,7 @@ class AccessControlSecurityTest {
     @Test
     void tcAc10_tamperedJwtSignatureIsRejectedWith401() throws Exception {
         mockMvc.perform(get("/api/dashboard/summary")
-                        .header(HttpHeaders.AUTHORIZATION, "Bearer eyJhbGciOiJIUzI1NiJ9.tampered.signature"))
+                        .header(HttpHeaders.AUTHORIZATION, "Bearer not-a-valid-signed-token"))
                 .andExpect(status().isUnauthorized());
     }
 
@@ -179,9 +179,14 @@ class AccessControlSecurityTest {
 
     @Test
     void tcAc12_validLoginIssuesJwtAndAdminAccessesProtectedEndpoints() throws Exception {
+        String runtimePass = "test-" + UUID.randomUUID();
+        AppUser adminUser = appUserRepository.findByUsernameIgnoreCase("admin").orElseThrow();
+        adminUser.setPasswordHash(passwordEncoder.encode(runtimePass));
+        appUserRepository.save(adminUser);
+
         String loginBody = objectMapper.writeValueAsString(Map.of(
                 "username", "admin",
-                "password", "Lotus@2026"
+                "password", runtimePass
         ));
         mockMvc.perform(post("/api/auth/login")
                         .contentType(MediaType.APPLICATION_JSON)

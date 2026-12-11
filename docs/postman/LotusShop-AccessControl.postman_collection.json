@@ -6,6 +6,8 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
+    { "key": "adminPassword", "value": "" },
+    { "key": "customerPassword", "value": "" },
     { "key": "adminToken", "value": "" },
     { "key": "customerAToken", "value": "" },
     { "key": "ambUehGreenToken", "value": "" },
@@ -29,7 +31,7 @@
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\"username\":\"admin\",\"password\":\"Lotus@2026\"}" },
+        "body": { "mode": "raw", "raw": "{\"username\":\"admin\",\"password\":\"{{adminPassword}}\"}" },
         "url": "{{baseUrl}}/api/auth/login"
       }
     },
@@ -72,7 +74,7 @@
       "request": {
         "method": "POST",
         "header": [{ "key": "Content-Type", "value": "application/json" }],
-        "body": { "mode": "raw", "raw": "{\"username\":\"minhanh\",\"password\":\"Lotus@2026\"}" },
+        "body": { "mode": "raw", "raw": "{\"username\":\"minhanh\",\"password\":\"{{customerPassword}}\"}" },
         "url": "{{baseUrl}}/api/auth/login"
       }
     },
