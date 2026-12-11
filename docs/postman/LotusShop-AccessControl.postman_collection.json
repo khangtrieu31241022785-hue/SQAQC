@@ -6,8 +6,8 @@
   },
   "variable": [
     { "key": "baseUrl", "value": "http://localhost:8080" },
-    { "key": "adminPassword", "value": "" },
-    { "key": "customerPassword", "value": "" },
+    { "key": "adminPassword", "value": "Lotus@2026" },
+    { "key": "customerPassword", "value": "Lotus@2026" },
     { "key": "adminToken", "value": "" },
     { "key": "customerAToken", "value": "" },
     { "key": "ambUehGreenToken", "value": "" },
