@@ -1,22 +1,83 @@
 import {
+  AdminAmbassador,
+  AdminUser,
   Ambassador,
   AmbassadorDashboard,
+  AuthTokenResponse,
+  AuthUser,
   CreateGiftSetRequestPayload,
   CreateOrderPayload,
   DashboardSummary,
   GiftRequestStatus,
   GiftSetRequest,
+  LoginPayload,
   Order,
   OrderStatus,
   Product,
   ProductPayload,
+  RegisterPayload,
   SeedResetResponse,
   SortOption,
+  UserRole,
   Voucher,
   VoucherValidateResponse,
 } from '../types';
 
 const API_BASE = import.meta.env.VITE_API_BASE_URL ?? '/api';
+export const AUTH_TOKEN_KEY = 'lotus_shop_jwt_v2';
+export const AUTH_USER_KEY = 'lotus_shop_user_v2';
+
+export function getStoredToken(): string | null {
+  try {
+    return localStorage.getItem(AUTH_TOKEN_KEY) ?? sessionStorage.getItem(AUTH_TOKEN_KEY);
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredToken(token: string | null): void {
+  try {
+    if (token) {
+      localStorage.setItem(AUTH_TOKEN_KEY, token);
+      sessionStorage.setItem(AUTH_TOKEN_KEY, token);
+    } else {
+      localStorage.removeItem(AUTH_TOKEN_KEY);
+      sessionStorage.removeItem(AUTH_TOKEN_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
+
+export function getStoredUser(): AuthUser | null {
+  try {
+    const raw = localStorage.getItem(AUTH_USER_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as Partial<AuthUser>;
+    if (
+      parsed &&
+      typeof parsed.username === 'string' &&
+      (parsed.role === 'CUSTOMER' || parsed.role === 'AMBASSADOR' || parsed.role === 'ADMIN')
+    ) {
+      return parsed as AuthUser;
+    }
+    return null;
+  } catch {
+    return null;
+  }
+}
+
+export function setStoredUser(user: AuthUser | null): void {
+  try {
+    if (user) {
+      localStorage.setItem(AUTH_USER_KEY, JSON.stringify(user));
+    } else {
+      localStorage.removeItem(AUTH_USER_KEY);
+    }
+  } catch {
+    // ignore storage errors
+  }
+}
 
 export class ApiError extends Error {
   status: number;
@@ -31,12 +92,14 @@ export class ApiError extends Error {
 }
 
 async function request<T>(path: string, options?: RequestInit): Promise<T> {
+  const token = getStoredToken();
   const response = await fetch(`${API_BASE}${path}`, {
+    ...options,
     headers: {
       'Content-Type': 'application/json',
+      ...(token ? { Authorization: `Bearer ${token}` } : {}),
       ...(options?.headers ?? {}),
     },
-    ...options,
   });
 
   const text = await response.text();
@@ -65,6 +128,24 @@ async function request<T>(path: string, options?: RequestInit): Promise<T> {
 }
 
 export const api = {
+  login(payload: LoginPayload): Promise<AuthTokenResponse> {
+    return request<AuthTokenResponse>('/auth/login', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  register(payload: RegisterPayload): Promise<AuthTokenResponse> {
+    return request<AuthTokenResponse>('/auth/register', {
+      method: 'POST',
+      body: JSON.stringify(payload),
+    });
+  },
+
+  getMe(): Promise<AuthUser> {
+    return request<AuthUser>('/auth/me');
+  },
+
   getProducts(params?: { search?: string; category?: string; sort?: SortOption }): Promise<Product[]> {
     const sp = new URLSearchParams();
     if (params?.search) sp.set('search', params.search);
@@ -136,6 +217,10 @@ export const api = {
     return request<Order[]>(`/orders${qs}`);
   },
 
+  getMyOrders(): Promise<Order[]> {
+    return request<Order[]>('/orders/my');
+  },
+
   lookupOrders(phone: string): Promise<Order[]> {
     return request<Order[]>(`/orders/lookup?phone=${encodeURIComponent(phone)}`);
   },
@@ -162,6 +247,54 @@ export const api = {
 
   getDashboardSummary(): Promise<DashboardSummary> {
     return request<DashboardSummary>('/dashboard/summary');
+  },
+
+  getAdminAmbassadors(): Promise<AdminAmbassador[]> {
+    return request<AdminAmbassador[]>('/admin/ambassadors');
+  },
+
+  updateAdminAmbassadorStatus(id: number, active: boolean): Promise<AdminAmbassador> {
+    return request<AdminAmbassador>(`/admin/ambassadors/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ active }),
+    });
+  },
+
+  updateAdminAmbassadorCommission(
+    id: number,
+    commissionRate: number,
+    partnerDiscountRate: number
+  ): Promise<AdminAmbassador> {
+    return request<AdminAmbassador>(`/admin/ambassadors/${id}/commission`, {
+      method: 'PATCH',
+      body: JSON.stringify({ commissionRate, partnerDiscountRate }),
+    });
+  },
+
+  getAdminUsers(params?: { role?: UserRole | 'ALL'; search?: string }): Promise<AdminUser[]> {
+    const sp = new URLSearchParams();
+    if (params?.role && params.role !== 'ALL') sp.set('role', params.role);
+    if (params?.search?.trim()) sp.set('search', params.search.trim());
+    const qs = sp.toString();
+    return request<AdminUser[]>(`/admin/users${qs ? `?${qs}` : ''}`);
+  },
+
+  updateAdminUserStatus(id: number, active: boolean): Promise<AdminUser> {
+    return request<AdminUser>(`/admin/users/${id}/status`, {
+      method: 'PATCH',
+      body: JSON.stringify({ active }),
+    });
+  },
+
+  updateAdminUserRole(
+    id: number,
+    role: UserRole,
+    ambassadorCode?: string | null
+  ): Promise<AdminUser> {
+    return request<AdminUser>(`/admin/users/${id}/role`, {
+      method: 'PATCH',
+      body: JSON.stringify({ role, ambassadorCode: ambassadorCode ?? null }),
+    });
   },
 
   resetSeedData(): Promise<SeedResetResponse> {
