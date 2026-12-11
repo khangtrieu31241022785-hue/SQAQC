@@ -6,15 +6,21 @@ import com.lotusshop.dto.GiftSetRequestResponse;
 import com.lotusshop.dto.OrderResponse;
 import com.lotusshop.exception.ResourceNotFoundException;
 import com.lotusshop.model.Ambassador;
+import com.lotusshop.model.AppUser;
 import com.lotusshop.model.GiftRequestStatus;
 import com.lotusshop.model.GiftSetRequest;
 import com.lotusshop.model.Order;
 import com.lotusshop.model.OrderStatus;
 import com.lotusshop.model.Product;
+import com.lotusshop.model.UserRole;
 import com.lotusshop.repository.AmbassadorRepository;
+import com.lotusshop.repository.AppUserRepository;
 import com.lotusshop.repository.GiftSetRequestRepository;
 import com.lotusshop.repository.OrderRepository;
 import com.lotusshop.repository.ProductRepository;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
@@ -25,21 +31,26 @@ import java.util.Locale;
 @Service
 public class AmbassadorService {
 
+    private static final Logger log = LoggerFactory.getLogger(AmbassadorService.class);
+
     private final AmbassadorRepository ambassadorRepository;
     private final ProductRepository productRepository;
     private final OrderRepository orderRepository;
     private final GiftSetRequestRepository giftSetRequestRepository;
+    private final AppUserRepository appUserRepository;
 
     public AmbassadorService(
             AmbassadorRepository ambassadorRepository,
             ProductRepository productRepository,
             OrderRepository orderRepository,
-            GiftSetRequestRepository giftSetRequestRepository
+            GiftSetRequestRepository giftSetRequestRepository,
+            AppUserRepository appUserRepository
     ) {
         this.ambassadorRepository = ambassadorRepository;
         this.productRepository = productRepository;
         this.orderRepository = orderRepository;
         this.giftSetRequestRepository = giftSetRequestRepository;
+        this.appUserRepository = appUserRepository;
     }
 
     public List<AmbassadorResponse> getActiveAmbassadors() {
@@ -61,9 +72,22 @@ public class AmbassadorService {
                 .orElseThrow(() -> new ResourceNotFoundException("Không tìm thấy Đại sứ thương hiệu với mã: " + code));
     }
 
-    public AmbassadorDashboardResponse getAmbassadorDashboard(String rawCode) {
-        // [DEF-AC-009] Horizontal IDOR in Release v1.0 Beta: No authentication/ownership check on {code}
+    public AmbassadorDashboardResponse getAmbassadorDashboard(String rawCode, String authenticatedUsername) {
         Ambassador ambassador = findActiveOrThrow(rawCode);
+
+        // [FIX DEF-AC-009] Anti-IDOR horizontal check: An Ambassador can ONLY view their own code's financial dashboard
+        AppUser caller = appUserRepository.findByUsernameIgnoreCase(authenticatedUsername)
+                .orElseThrow(() -> new AccessDeniedException("Phiên đăng nhập không hợp lệ"));
+
+        if (caller.getRole() != UserRole.ADMIN) {
+            if (caller.getAmbassadorCode() == null
+                    || !caller.getAmbassadorCode().equalsIgnoreCase(ambassador.getCode())) {
+                log.warn("[AUDIT-IDOR-AMB] User '{}' attempted to inspect dashboard of '{}'",
+                        caller.getUsername(), ambassador.getCode());
+                throw new AccessDeniedException("Đại sứ chỉ được phép truy cập Dashboard doanh số của chính mình");
+            }
+        }
+
         List<Product> products = productRepository.findAll();
         AmbassadorResponse profile = AmbassadorResponse.from(ambassador, products);
 
@@ -84,6 +108,11 @@ public class AmbassadorService {
             if (order.getStatus() == OrderStatus.COMPLETED) {
                 completedCount++;
                 completedNetRevenue = completedNetRevenue.add(order.getFinalTotal());
+                // [FIX SQA-BUG-05] Commission is earned strictly on COMPLETED orders' finalTotal (after voucher discount)
+                BigDecimal validCommission = order.getFinalTotal()
+                        .multiply(ambassador.getCommissionRate())
+                        .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
+                earnedCommission = earnedCommission.add(validCommission);
             } else if (order.getStatus() == OrderStatus.CANCELLED) {
                 cancelledCount++;
             } else {
@@ -93,18 +122,10 @@ public class AmbassadorService {
                         .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
                 pendingCommission = pendingCommission.add(estPending);
             }
-
-            // [SQA-BUG-05] Financial Commission Defect:
-            // Business Spec (REQ-15): Commission is earned ONLY on COMPLETED orders' finalTotal (after voucher discount).
-            // Actual v1.0 Beta Bug: Calculates earnedCommission on gross subtotal across ALL orders (including PENDING, SHIPPING, and CANCELLED!).
-            BigDecimal buggyOrderCommission = order.getSubtotal()
-                    .multiply(ambassador.getCommissionRate())
-                    .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
-            earnedCommission = earnedCommission.add(buggyOrderCommission);
         }
 
         BigDecimal giftServiceCommission = giftRequests.stream()
-                .filter(g -> g.getStatus() != GiftRequestStatus.CANCELLED)
+                .filter(g -> g.getStatus() == GiftRequestStatus.COMPLETED || g.getStatus() == GiftRequestStatus.QUOTED)
                 .map(GiftSetRequest::getEstimatedCommission)
                 .reduce(BigDecimal.ZERO, BigDecimal::add);
 

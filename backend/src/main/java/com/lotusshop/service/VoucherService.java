@@ -68,9 +68,11 @@ public class VoucherService {
                     .multiply(voucher.getDiscountValue())
                     .divide(BigDecimal.valueOf(100), 0, RoundingMode.HALF_UP);
 
-            // [SQA-BUG-02] Intentionally omit capping rawDiscount by voucher.getMaxDiscount() (50,000 VND)
-            // When subtotal > 500,000 VND, UEH10 deducts full 10% instead of capping at 50,000 VND.
-            return rawDiscount.min(subtotal);
+            // [FIX SQA-BUG-02] Enforce maxDiscount ceiling (50,000 VND for UEH10) accurately
+            BigDecimal cappedDiscount = voucher.getMaxDiscount() != null
+                    ? rawDiscount.min(voucher.getMaxDiscount())
+                    : rawDiscount;
+            return cappedDiscount.min(subtotal);
         }
 
         return voucher.getDiscountValue().min(subtotal);
