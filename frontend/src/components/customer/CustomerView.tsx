@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
-import { Award, Flower2, Gift, PackageSearch } from 'lucide-react';
+import { Award, CircleHelp, Flower2, Gift, PackageSearch, UserRound } from 'lucide-react';
 import { Ambassador, CartItem, CustomerTab, Product, SortOption } from '../../types';
 import { AmbassadorShowcase } from './AmbassadorShowcase';
 import { CustomGiftRequestView } from './CustomGiftRequestView';
 import { HeroBanner } from './HeroBanner';
 import { OrderLookup } from './OrderLookup';
 import { ProductCatalog } from './ProductCatalog';
+import { FeedbackView } from './FeedbackView';
+import { ProfileView } from './ProfileView';
 
 interface CustomerViewProps {
   activeTab: CustomerTab;
@@ -115,6 +117,32 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
             <PackageSearch className="h-4 w-4" />
             <span>Tra cứu đơn hàng</span>
           </button>
+
+          <button
+            type="button"
+            onClick={() => onTabChange('feedback')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'feedback'
+                ? 'bg-emerald-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:text-slate-900'
+            }`}
+          >
+            <CircleHelp className="h-4 w-4" />
+            <span>Hỏi đáp &amp; Phản hồi</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => onTabChange('profile')}
+            className={`inline-flex items-center gap-2 rounded-xl px-4 py-2 text-sm font-semibold transition ${
+              activeTab === 'profile'
+                ? 'bg-emerald-900 text-white shadow-sm'
+                : 'bg-white text-slate-600 ring-1 ring-stone-200 hover:text-slate-900'
+            }`}
+          >
+            <UserRound className="h-4 w-4" />
+            <span>Hồ sơ cá nhân</span>
+          </button>
         </div>
       </div>
 
@@ -188,6 +216,10 @@ export const CustomerView: React.FC<CustomerViewProps> = ({
           notify={notify}
         />
       )}
+
+      {activeTab === 'feedback' && <FeedbackView notify={notify} />}
+
+      {activeTab === 'profile' && <ProfileView notify={notify} />}
     </div>
   );
 };

@@ -1,6 +1,12 @@
 export type AppRole = 'customer' | 'ambassador' | 'admin';
 
-export type CustomerTab = 'store' | 'ambassadors' | 'gift-service' | 'lookup';
+export type CustomerTab =
+  | 'store'
+  | 'ambassadors'
+  | 'gift-service'
+  | 'lookup'
+  | 'feedback'
+  | 'profile';
 export type AdminTab = 'dashboard' | 'products' | 'orders' | 'gift-requests';
 
 export type ProductCategory =
