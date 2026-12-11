@@ -171,8 +171,10 @@ jobs:
           java -jar "$JAR_FILE" --spring.profiles.active=h2 > backend.log 2>&1 &
           echo $! > backend.pid
           for i in $(seq 1 30); do
-            if curl -sf http://localhost:8080/api/products > /dev/null; then
-              echo "Backend is UP on port 8080"
+            PRODUCTS=$(curl -sf http://localhost:8080/api/products || true)
+            AMBASSADORS=$(curl -sf http://localhost:8080/api/ambassadors || true)
+            if echo "$PRODUCTS" | grep -q "Sen" && echo "$AMBASSADORS" | grep -q "AMB-UEHGREEN"; then
+              echo "Backend is UP and seeded on port 8080"
               exit 0
             fi
             sleep 2
